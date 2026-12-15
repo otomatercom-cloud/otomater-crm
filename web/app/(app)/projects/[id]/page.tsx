@@ -1,0 +1,194 @@
+"use client";
+import { Paperclip, Plus } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ModuleBoard, TaskBoard } from "@/components/boards";
+import { DataList } from "@/components/datalist";
+import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
+import { useMe } from "@/components/shell";
+import { Alert, Badge, Button, Card, Label, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
+import { callMethod, createRec, downloadBase64, errMsg, fmtDate, m2oName, money, odoo, readRec, searchRead, uploadFile, writeRec } from "@/lib/api";
+import { expenseFields } from "@/lib/entities";
+import { METHODS, PROJECT_STAGES, toMap } from "@/lib/constants";
+
+const TABS = ["Overview", "Payments", "Tasks", "Modules", "Purchases", "Audit Trail"] as const;
+
+function Row({ k, v }: { k: string; v: any }) {
+  return <div className="flex justify-between gap-3 py-1.5 text-sm border-t first:border-0 border-cool-light"><span className="text-navy/60">{k}</span><span className="font-medium text-right">{v ?? "-"}</span></div>;
+}
+
+export default function ProjectDetail() {
+  const { id } = useParams<{ id: string }>();
+  const pid = Number(id);
+  const me = useMe();
+  const cur = me.currency;
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [p, setP] = useState<any>(null);
+  const [ms, setMs] = useState<any[]>([]);
+  const [audit, setAudit] = useState<any[]>([]);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [override, setOverride] = useState(false);
+  const [target, setTarget] = useState("");
+  const [reason, setReason] = useState("");
+  const [pay, setPay] = useState<any>(null);
+  const [payForm, setPayForm] = useState<any>({});
+  const [exp, setExp] = useState(false);
+  const [tick, setTick] = useState(0);
+  const file = useRef<HTMLInputElement>(null);
+  const [proof, setProof] = useState<File | null>(null);
+  const canMove = me.groups.admin || me.groups.project_manager;
+  const canPay = me.groups.admin || me.groups.accountant;
+  const canExpense = me.groups.admin || me.groups.project_manager || me.groups.accountant;
+
+  const load = useCallback(async () => {
+    try {
+      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id"]);
+      const [m, a] = await Promise.all([
+        searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference"], 0, 50, "sequence, id"),
+        searchRead("otm.project.activity", [["project_id", "=", pid]], ["date", "user_id", "kind", "from_stage", "to_stage", "amount", "note"], 0, 100, "date desc, id desc"),
+      ]);
+      setP(rec); setMs(m.records); setAudit(a.records);
+    } catch (e) { setErr(errMsg(e)); }
+  }, [pid]);
+  useEffect(() => { load(); }, [load, tick]);
+
+  async function run(fn: () => Promise<any>, ok?: string) {
+    setErr(""); setMsg("");
+    try { await fn(); if (ok) setMsg(ok); await load(); setTick((t) => t + 1); } catch (e) { setErr(errMsg(e)); }
+  }
+  async function savePayment() {
+    await run(async () => {
+      const tx = await createRec("otm.payment.transaction", { milestone_id: pay.id, amount: payForm.amount, date: payForm.date, method: payForm.method, reference: payForm.reference || false, notes: payForm.notes || false });
+      if (proof) {
+        const att = await uploadFile("otm.payment.transaction", tx.id, proof);
+        await writeRec("otm.payment.transaction", tx.id, { attachment_ids: [[4, att.id]] });
+      }
+      setPay(null); setProof(null);
+    }, "Payment recorded.");
+  }
+  if (!p) return err ? <Alert>{err}</Alert> : <Spinner />;
+  const stageLabel = toMap(PROJECT_STAGES)[p.stage_code] || m2oName(p.stage_id);
+  const payFields: FieldDef[] = [
+    { name: "amount", label: "Amount", type: "float", required: true }, { name: "date", label: "Payment Date", type: "date", required: true },
+    { name: "method", label: "Payment Method", type: "select", options: METHODS, required: true }, { name: "reference", label: "Transaction Reference", type: "char" },
+    { name: "notes", label: "Notes", type: "text", span: 2 },
+  ];
+  return (
+    <div className="space-y-4">
+      <PageHeader title={`${p.reference} - ${p.name}`} subtitle={`${m2oName(p.partner_id)} - Manager: ${m2oName(p.manager_id) || "-"}`} actions={<StatusBadge value={p.stage_code} label={stageLabel} />} />
+      {err && <Alert>{err}</Alert>}{msg && <Alert tone="green">{msg}</Alert>}
+      {canMove && (
+        <Card className="p-3 flex flex-wrap items-end gap-2">
+          <div className="flex-1 min-w-[200px]"><Label>Move project to stage</Label>
+            <Select value={p.stage_code} onChange={(e) => run(() => callMethod("otm.project", pid, "action_move_stage", [e.target.value]), "Stage updated.")}>
+              {PROJECT_STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </Select></div>
+          <Button variant="outline" onClick={() => { setTarget(p.stage_code); setReason(""); setOverride(true); }}>Override Conditions</Button>
+        </Card>
+      )}
+      <div className="flex gap-1 overflow-x-auto border-b border-cool-light">
+        {TABS.filter((t) => t !== "Purchases" || canExpense || me.groups.viewer).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2.5 text-sm whitespace-nowrap border-b-2 ${tab === t ? "border-emerald text-emerald font-medium" : "border-transparent text-navy/60"}`}>{t}</button>
+        ))}
+      </div>
+
+      {tab === "Overview" && (
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card className="p-4">
+            <h3 className="font-semibold mb-2">Project</h3>
+            <Row k="Customer" v={m2oName(p.partner_id)} /><Row k="Original Lead" v={m2oName(p.lead_id)} /><Row k="Accepted Quotation" v={m2oName(p.quotation_id)} />
+            <Row k="Payment Template" v={m2oName(p.payment_template_id)} /><Row k="Start" v={fmtDate(p.start_date)} /><Row k="Expected Completion" v={fmtDate(p.expected_end_date)} />
+            <div className="pt-2"><Label>Completion</Label><Progress value={p.progress} /></div>
+          </Card>
+          <Card className="p-4">
+            <h3 className="font-semibold mb-2">Money</h3>
+            <Row k="Total Project Cost (value)" v={money(p.project_value, cur)} /><Row k="Total Amount Received" v={money(p.amount_received, cur)} />
+            <Row k="Pending Amount" v={<span className="text-red-600">{money(p.amount_pending, cur)}</span>} />
+            <Row k="External Expenses (approved)" v={money(p.external_expense_total, cur)} /><Row k="Internal Development Cost" v={money(p.internal_cost, cur)} />
+            <Row k="Estimated Profit" v={<span className={p.estimated_profit < 0 ? "text-red-600" : "text-emerald"}>{money(p.estimated_profit, cur)}</span>} />
+            <Row k="Actual Profit (received - paid costs)" v={<span className={p.actual_profit < 0 ? "text-red-600" : "text-emerald"}>{money(p.actual_profit, cur)}</span>} />
+          </Card>
+        </div>
+      )}
+
+      {tab === "Payments" && (
+        <div className="space-y-3">
+          {ms.map((m) => (
+            <Card key={m.id} className="p-4 space-y-2">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div><div className="font-semibold">{m.name} <span className="text-navy/50 font-normal">({m.percentage}%)</span></div>
+                  <div className="text-xs text-navy/60">Due {fmtDate(m.due_date) || "-"}{m.gate_stage && ` - required before ${toMap(PROJECT_STAGES)[m.gate_stage]}`}</div></div>
+                <StatusBadge value={m.payment_status} />
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-sm">
+                <div><div className="text-xs text-navy/60">Expected</div>{money(m.expected_amount, cur)}</div>
+                <div><div className="text-xs text-navy/60">Paid</div><span className="text-emerald">{money(m.paid_amount, cur)}</span></div>
+                <div><div className="text-xs text-navy/60">Pending</div>{money(m.pending_amount, cur)}</div>
+              </div>
+              <Progress value={m.expected_amount ? (m.paid_amount / m.expected_amount) * 100 : 0} />
+              {canPay && m.payment_status !== "paid" && <Button size="sm" onClick={() => { setPay(m); setPayForm({ amount: m.pending_amount, date: new Date().toISOString().slice(0, 10), method: "bank" }); }}><Plus size={14} /> Record Payment</Button>}
+            </Card>
+          ))}
+          <h3 className="font-semibold pt-2">Payment History</h3>
+          <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet."
+            columns={[{ key: "date", label: "Date", type: "date" }, { key: "milestone_id", label: "Milestone", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
+        </div>
+      )}
+      {tab === "Tasks" && <TaskBoard projectId={pid} />}
+      {tab === "Modules" && <ModuleBoard projectId={pid} />}
+      {tab === "Purchases" && (
+        <div className="space-y-3">
+          {canExpense && <div className="flex justify-end"><Button size="sm" onClick={() => setExp(true)}><Plus size={14} /> External Purchase</Button></div>}
+          <DataList model="otm.project.expense" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} empty="No external purchases."
+            columns={[{ key: "purchase_date", label: "Date", type: "date" }, { key: "category_id", label: "Category", type: "m2o" }, { key: "name", label: "Purchase" }, { key: "total_amount", label: "Total", type: "money" }, { key: "approval_status", label: "Approval", type: "badge" }, { key: "payment_status", label: "Payment", type: "badge" }]}
+            rowActions={(r, reload) => (
+              <div className="flex gap-1.5 flex-wrap">
+                {["draft", "rejected"].includes(r.approval_status) && canExpense && <Button size="sm" variant="outline" onClick={async () => { try { await callMethod("otm.project.expense", r.id, "action_submit"); reload(); await load(); } catch (e) { setErr(errMsg(e)); } }}>Submit</Button>}
+                {canExpense && r.approval_status === "pending" && <Button size="sm" onClick={async () => { try { await callMethod("otm.project.expense", r.id, "action_approve"); reload(); await load(); } catch (e) { setErr(errMsg(e)); } }}>Approve</Button>}
+                {canExpense && r.approval_status === "approved" && r.payment_status !== "paid" && <Button size="sm" variant="outline" onClick={async () => { try { await callMethod("otm.project.expense", r.id, "action_mark_paid"); reload(); await load(); } catch (e) { setErr(errMsg(e)); } }}>Mark Paid</Button>}
+              </div>
+            )} />
+        </div>
+      )}
+      {tab === "Audit Trail" && (
+        <Card className="p-2">
+          {audit.map((a) => (
+            <div key={a.id} className="px-2 py-2 border-t first:border-0 border-cool-light text-sm">
+              <div className="flex justify-between gap-2"><span><Badge tone={a.kind === "override" ? "red" : a.kind === "payment" ? "green" : "blue"}>{a.kind}</Badge> {a.from_stage && `${a.from_stage} -> `}{a.to_stage}{a.kind === "payment" && ` ${money(a.amount, cur)}`}</span><span className="text-xs text-cool whitespace-nowrap">{fmtDate(a.date)} - {m2oName(a.user_id)}</span></div>
+              {a.note && <p className="text-navy/70">{a.note}</p>}
+            </div>
+          ))}
+        </Card>
+      )}
+
+      <Modal open={override} onClose={() => setOverride(false)} title="Override Stage Conditions">
+        <div className="space-y-3">
+          <Alert tone="amber">Skips payment and completion checks. The reason and your name are saved in the audit trail.</Alert>
+          <div><Label>Move to</Label><Select value={target} onChange={(e) => setTarget(e.target.value)}>{PROJECT_STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></div>
+          <div><Label>Reason *</Label><Textarea value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+          <Button variant="danger" className="w-full" disabled={reason.trim().length < 5}
+            onClick={() => run(async () => { await callMethod("otm.project", pid, "action_override_stage", [target, reason]); setOverride(false); }, "Override applied and logged.")}>Apply Override</Button>
+        </div>
+      </Modal>
+      <Modal open={!!pay} onClose={() => setPay(null)} title={`Record Payment - ${pay?.name || ""}`}>
+        {pay && (
+          <div className="space-y-3">
+            <FieldGrid fields={payFields} values={payForm} onChange={(n, x) => setPayForm((s: any) => ({ ...s, [n]: x }))} />
+            <div>
+              <Label>Payment Proof (photo / PDF)</Label>
+              <input ref={file} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => setProof(e.target.files?.[0] || null)} />
+              <Button variant="outline" size="sm" onClick={() => file.current?.click()}><Paperclip size={14} /> {proof ? proof.name : "Attach / Take photo"}</Button>
+            </div>
+            <Button className="w-full" onClick={savePayment}>Save Payment</Button>
+          </div>
+        )}
+      </Modal>
+      <Modal open={exp} onClose={() => setExp(false)} title="New External Purchase" wide>
+        <RecordForm model="otm.project.expense" fields={expenseFields.map((f) => (f.name === "project_id" ? { ...f, readonly: true } : f))}
+          defaults={{ project_id: [pid, ""], purchase_date: new Date().toISOString().slice(0, 10), tax_amount: 0 }} extra={{ project_id: pid }}
+          onCancel={() => setExp(false)} onSaved={() => { setExp(false); setTick((t) => t + 1); load(); }} />
+      </Modal>
+    </div>
+  );
+}
