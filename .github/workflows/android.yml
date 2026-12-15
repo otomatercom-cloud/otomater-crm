@@ -15,7 +15,7 @@ jobs:
       - name: Build debug APK
         working-directory: mobile
         env:
-          CAP_SERVER_URL: ${{ vars.CAP_SERVER_URL }}
+          CAP_SERVER_URL: ${{ vars.CAP_SERVER_URL || secrets.CAP_SERVER_URL }}
         run: |
           test -n "$CAP_SERVER_URL" || { echo "Set repo variable CAP_SERVER_URL (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
           npm ci || npm install
