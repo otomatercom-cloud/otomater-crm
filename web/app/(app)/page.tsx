@@ -12,14 +12,14 @@ const PAL = ["#1F7A63", "#081C2D", "#9AA3A8", "#3b82a6", "#d6a23a", "#b4533c", "
 
 function Kpi({ label, value, tone }: { label: string; value: string | number; tone?: "green" | "red" | "amber" }) {
   return (
-    <Card className="p-3 md:p-4 border-l-4 border-l-emerald">
+    <Card className="p-3 md:p-4 border-l-4 border-l-emerald bg-gradient-to-br from-white to-emerald-soft/70">
       <div className="text-xs font-medium uppercase tracking-wide text-navy/60">{label}</div>
       <div className={`mt-1 text-xl md:text-2xl font-semibold tabular-nums ${tone === "red" ? "text-red-600" : tone === "amber" ? "text-amber-600" : tone === "green" ? "text-emerald" : ""}`}>{value}</div>
     </Card>
   );
 }
 const ChartCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Card className="p-4"><h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">{title}</h3><div className="h-60">{children}</div></Card>
+  <Card className="p-4"><h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b-2 border-transparent [border-image:linear-gradient(to_right,#081C2D,#1F7A63)_1]">{title}</h3><div className="h-60">{children}</div></Card>
 );
 
 
@@ -28,9 +28,9 @@ const TONE: Record<string, string> = { red: "bg-red-500", amber: "bg-amber-500",
 function Panel({ icon, title, count, children }: { icon: React.ReactNode; title: string; count?: number; children: React.ReactNode }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 bg-emerald-soft border-b border-emerald/30">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-navy"><span className="text-emerald">{icon}</span>{title}</h3>
-        {count !== undefined && <span className="rounded-full bg-emerald px-2 py-0.5 text-xs font-medium text-white">{count}</span>}
+      <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-navy to-emerald text-white">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="text-[#8fe3c9]">{icon}</span>{title}</h3>
+        {count !== undefined && <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white">{count}</span>}
       </div>
       <div className="max-h-72 overflow-auto divide-y divide-cool-light">{children}</div>
     </Card>
@@ -93,7 +93,7 @@ function Welcome({ k, cur }: { k?: any; cur?: string }) {
     { label: "Outstanding", value: money(k.outstanding_payments, cur) },
   ] : [];
   return (
-    <div className="relative overflow-hidden rounded-2xl border-2 border-emerald bg-gradient-to-br from-navy via-navy-700 to-navy-600 text-white shadow-card mb-4">
+    <div className="relative overflow-hidden rounded-2xl border-2 border-emerald bg-gradient-to-r from-navy via-[#0c4448] to-emerald text-white shadow-card mb-4">
       <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald/25 blur-2xl" aria-hidden />
       <div className="absolute right-24 -bottom-20 h-48 w-48 rounded-full bg-emerald/15 blur-2xl" aria-hidden />
       <div className="relative p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -141,7 +141,7 @@ export default function Dashboard() {
   return (
     <div>
       <Welcome k={k} cur={cur} />
-      <Card className="p-3 mb-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+      <Card className="p-3 mb-4 border-t-4 border-t-emerald grid grid-cols-2 md:grid-cols-4 gap-3">
         <div><Label>From</Label><Input type="date" value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} /></div>
         <div><Label>To</Label><Input type="date" value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} /></div>
         <div><Label>Salesperson</Label><M2OSelect relation="res.users" value={f.user} onChange={(v) => setF({ ...f, user: v })} /></div>
@@ -177,9 +177,9 @@ export default function Dashboard() {
               <ResponsiveContainer><BarChart data={c.monthly_leads}><CartesianGrid strokeDasharray="3 3" stroke="#e3e7ea" /><XAxis dataKey="label" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="value" name="Leads" fill="#1F7A63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
             </ChartCard>
             <Card className="p-4">
-              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">Lead Conversion Rate</h3>
+              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b-2 border-transparent [border-image:linear-gradient(to_right,#081C2D,#1F7A63)_1]">Lead Conversion Rate</h3>
               <div className="h-60 grid place-items-center text-center">
-                <div><div className="text-5xl font-semibold text-emerald">{c.lead_conversion.rate}%</div>
+                <div><div className="text-5xl font-semibold bg-gradient-to-r from-navy to-emerald bg-clip-text text-transparent">{c.lead_conversion.rate}%</div>
                   <div className="text-sm text-navy/60 mt-2">{c.lead_conversion.confirmed} confirmed of {c.lead_conversion.total} leads</div></div>
               </div>
             </Card>
@@ -199,7 +199,7 @@ export default function Dashboard() {
               <ResponsiveContainer><PieChart><Pie data={c.project_status} dataKey="value" nameKey="label" innerRadius={45} outerRadius={80} label>{c.project_status.map((_: any, i: number) => <Cell key={i} fill={PAL[i % PAL.length]} />)}</Pie><Legend /><Tooltip /></PieChart></ResponsiveContainer>
             </ChartCard>
             <Card className="p-4">
-              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">Project Progress</h3>
+              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b-2 border-transparent [border-image:linear-gradient(to_right,#081C2D,#1F7A63)_1]">Project Progress</h3>
               <div className="space-y-3 max-h-60 overflow-auto">
                 {c.project_progress.length === 0 && <div className="text-sm text-cool">No active projects.</div>}
                 {c.project_progress.map((p: any) => (
