@@ -26,7 +26,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ classN
 Button.displayName = "Button";
 
 export const Card = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("rounded-xl bg-white border border-cool-light shadow-card", className)} {...p} />
+  <div className={cn("rounded-xl bg-white border border-emerald/40 shadow-card", className)} {...p} />
 );
 
 const input = "w-full rounded-lg border border-cool bg-white px-3 min-h-[44px] md:min-h-[38px] text-navy placeholder:text-cool focus:outline-none focus:ring-2 focus:ring-emerald/40 disabled:bg-soft";

@@ -1,23 +1,76 @@
 "use client";
+import { FileText, FolderKanban, Sparkles, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { M2OSelect } from "@/components/fields";
-import { Alert, Card, Input, Label, PageHeader, Progress, Spinner } from "@/components/ui";
+import { useMe } from "@/components/shell";
+import { Alert, Card, Input, Label, Progress, Spinner } from "@/components/ui";
 import { errMsg, m2oId, money, odoo } from "@/lib/api";
 
 const PAL = ["#1F7A63", "#081C2D", "#9AA3A8", "#3b82a6", "#d6a23a", "#b4533c", "#6b7f8c"];
 
 function Kpi({ label, value, tone }: { label: string; value: string | number; tone?: "green" | "red" | "amber" }) {
   return (
-    <Card className="p-3 md:p-4">
-      <div className="text-xs text-navy/60">{label}</div>
+    <Card className="p-3 md:p-4 border-l-4 border-l-emerald">
+      <div className="text-xs font-medium uppercase tracking-wide text-navy/60">{label}</div>
       <div className={`mt-1 text-xl md:text-2xl font-semibold tabular-nums ${tone === "red" ? "text-red-600" : tone === "amber" ? "text-amber-600" : tone === "green" ? "text-emerald" : ""}`}>{value}</div>
     </Card>
   );
 }
 const ChartCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Card className="p-4"><h3 className="text-sm font-semibold mb-3">{title}</h3><div className="h-60">{children}</div></Card>
+  <Card className="p-4"><h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">{title}</h3><div className="h-60">{children}</div></Card>
 );
+
+
+function greeting(h: number) {
+  if (h < 12) return "Good Morning";
+  if (h < 17) return "Good Afternoon";
+  return "Good Evening";
+}
+
+function Welcome({ k, cur }: { k?: any; cur?: string }) {
+  const me = useMe();
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
+  const first = (me.name || "").split(" ")[0];
+  const stats = k ? [
+    { label: "Hot Leads", value: k.hot_leads },
+    { label: "Awaiting Payment", value: k.projects_awaiting_payment },
+    { label: "Outstanding", value: money(k.outstanding_payments, cur) },
+  ] : [];
+  return (
+    <div className="relative overflow-hidden rounded-2xl border-2 border-emerald bg-gradient-to-br from-navy via-navy-700 to-navy-600 text-white shadow-card mb-4">
+      <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald/25 blur-2xl" aria-hidden />
+      <div className="absolute right-24 -bottom-20 h-48 w-48 rounded-full bg-emerald/15 blur-2xl" aria-hidden />
+      <div className="relative p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div>
+          <div className="flex items-center gap-2 text-emerald-soft text-xs font-medium uppercase tracking-wider">
+            <Sparkles size={14} className="text-[#6fd3b5]" />
+            <span className="text-[#6fd3b5]">{now ? now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""}</span>
+          </div>
+          <h2 className="mt-1 text-2xl md:text-3xl font-semibold">{now ? greeting(now.getHours()) : "Welcome"}, {first}!</h2>
+          <p className="mt-1 text-sm text-white/70">Here is how your business looks today.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/leads/new" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald px-3 py-2 text-sm font-medium hover:bg-emerald-dark"><UserPlus size={15} /> New Lead</Link>
+            <Link href="/quotations" className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-3 py-2 text-sm hover:bg-white/10"><FileText size={15} /> Quotations</Link>
+            <Link href="/projects" className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-3 py-2 text-sm hover:bg-white/10"><FolderKanban size={15} /> Projects</Link>
+          </div>
+        </div>
+        {stats.length > 0 && (
+          <div className="grid grid-cols-3 gap-2 lg:w-[420px]">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald/60 bg-white/5 backdrop-blur px-3 py-3">
+                <div className="text-[11px] uppercase tracking-wide text-white/60">{s.label}</div>
+                <div className="mt-1 text-lg md:text-xl font-semibold tabular-nums truncate">{s.value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [f, setF] = useState<any>({ date_from: "", date_to: "", user: false, product: false });
@@ -34,7 +87,7 @@ export default function Dashboard() {
   const k = d?.kpis, c = d?.charts, cur = d?.currency || "";
   return (
     <div>
-      <PageHeader title="Dashboard" subtitle="Live figures from Odoo" />
+      <Welcome k={k} cur={cur} />
       <Card className="p-3 mb-4 grid grid-cols-2 md:grid-cols-4 gap-3">
         <div><Label>From</Label><Input type="date" value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} /></div>
         <div><Label>To</Label><Input type="date" value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} /></div>
@@ -70,7 +123,7 @@ export default function Dashboard() {
               <ResponsiveContainer><BarChart data={c.monthly_leads}><CartesianGrid strokeDasharray="3 3" stroke="#e3e7ea" /><XAxis dataKey="label" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="value" name="Leads" fill="#1F7A63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
             </ChartCard>
             <Card className="p-4">
-              <h3 className="text-sm font-semibold mb-3">Lead Conversion Rate</h3>
+              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">Lead Conversion Rate</h3>
               <div className="h-60 grid place-items-center text-center">
                 <div><div className="text-5xl font-semibold text-emerald">{c.lead_conversion.rate}%</div>
                   <div className="text-sm text-navy/60 mt-2">{c.lead_conversion.confirmed} confirmed of {c.lead_conversion.total} leads</div></div>
@@ -92,7 +145,7 @@ export default function Dashboard() {
               <ResponsiveContainer><PieChart><Pie data={c.project_status} dataKey="value" nameKey="label" innerRadius={45} outerRadius={80} label>{c.project_status.map((_: any, i: number) => <Cell key={i} fill={PAL[i % PAL.length]} />)}</Pie><Legend /><Tooltip /></PieChart></ResponsiveContainer>
             </ChartCard>
             <Card className="p-4">
-              <h3 className="text-sm font-semibold mb-3">Project Progress</h3>
+              <h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">Project Progress</h3>
               <div className="space-y-3 max-h-60 overflow-auto">
                 {c.project_progress.length === 0 && <div className="text-sm text-cool">No active projects.</div>}
                 {c.project_progress.map((p: any) => (
