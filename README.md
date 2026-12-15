@@ -37,3 +37,6 @@ Deploy: stop `elysians` -> copy both addons -> `-u otm_crm_project_management -i
 
 ## Referral commission
 Lead -> "Referred By" (pick or quick-create a referrer) + commission type (percentage of quotation total, or flat amount) + value. When the lead becomes a project a commission record is created. Commission is earned in proportion to what the customer has paid (customer pays 50% -> 50% of the commission is payable). Finance records payouts (cannot exceed earned). Web: Referrals & Commission page (agent-wise total / earned / paid / payable). Backend menu: Referrals. Update with `-u otm_crm_project_management`.
+
+## Services & Renewals
+Per project: VPS / domain / SSL / hosting etc. with configuration notes (no passwords), expiry date, renewal cycle and amount, notify-before days. Daily cron posts a notification (Odoo inbox + email to project manager, accountants, admins) at N days before (default 15), 7, 3, 1, 0 days and weekly after expiry; dashboard shows it too. "Renew" extends the expiry and keeps history. Web: Services & Renewals page + Services tab on a project. Needs outgoing mail configured in Odoo for emails.

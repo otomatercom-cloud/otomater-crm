@@ -8,6 +8,7 @@ from . import referral
 from . import task
 from . import module
 from . import expense
+from . import service
 from . import activity
 from . import dashboard
 from . import report

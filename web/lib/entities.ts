@@ -128,3 +128,19 @@ export const configEntities: { key: string; title: string; model: string; fields
   { key: "departments", title: "Departments", model: "otm.department", fields: [{ name: "name", label: "Name", type: "char", required: true }], cols: [{ key: "name", label: "Name" }] },
   { key: "whatsapp", title: "WhatsApp Templates", model: "otm.whatsapp.template", fields: [{ name: "name", label: "Name", type: "char", required: true }, { name: "wa_template_name", label: "Approved Template Name (Meta)", type: "char", required: true }, { name: "language", label: "Language", type: "char" }, { name: "body_preview", label: "Fallback Message ({customer} {quotation} {amount})", type: "text", span: 2 }, { name: "active", label: "Active", type: "bool" }], cols: [{ key: "name", label: "Name" }, { key: "wa_template_name", label: "Meta Template" }, { key: "language", label: "Lang" }] },
 ];
+
+export const SERVICE_TYPES: [string, string][] = [["vps", "VPS / Server"], ["domain", "Domain"], ["ssl", "SSL Certificate"], ["hosting", "Hosting"], ["email", "Email / Workspace"], ["api", "API / Subscription"], ["amc", "AMC / Support"], ["other", "Other"]];
+export const SERVICE_CYCLES: [string, string][] = [["monthly", "Monthly"], ["quarterly", "Quarterly"], ["half_yearly", "Half-yearly"], ["yearly", "Yearly"], ["two_yearly", "Every 2 years"], ["none", "One-time / manual"]];
+export const serviceFields: FieldDef[] = [
+  { name: "name", label: "Service Name (e.g. Production VPS)", type: "char", required: true },
+  { name: "project_id", label: "Project", type: "m2o", relation: "otm.project", required: true },
+  { name: "service_type", label: "Type", type: "select", options: SERVICE_TYPES, required: true },
+  { name: "provider", label: "Provider / Vendor", type: "char" },
+  { name: "start_date", label: "Start Date", type: "date" },
+  { name: "expiry_date", label: "Expiry Date", type: "date", required: true },
+  { name: "renewal_cycle", label: "Renewal Cycle", type: "select", options: SERVICE_CYCLES, required: true },
+  { name: "renewal_amount", label: "Renewal Amount", type: "float" },
+  { name: "notify_days", label: "Notify before (days)", type: "int" },
+  { name: "closed", label: "Closed / not renewing", type: "bool" },
+  { name: "configuration", label: "Configuration / Plan (IP, specs, region, login URL - NO passwords)", type: "text", span: 2 },
+];

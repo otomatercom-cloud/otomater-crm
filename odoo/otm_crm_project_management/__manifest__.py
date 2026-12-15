@@ -31,6 +31,7 @@
         "views/config_views.xml",
         "views/res_config_settings_views.xml",
         "views/referral_views.xml",
+        "views/service_views.xml",
         "views/menus.xml",
     ],
     "application": True,

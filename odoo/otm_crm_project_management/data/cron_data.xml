@@ -24,4 +24,20 @@
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
     </record>
+    <record id="cron_otm_service_expiry" model="ir.cron">
+        <field name="name">OTM: notify expiring project services</field>
+        <field name="model_id" ref="model_otm_project_service"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_notify_expiry()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_otm_service_states" model="ir.cron">
+        <field name="name">OTM: refresh service expiry state</field>
+        <field name="model_id" ref="model_otm_project_service"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_refresh_states()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
 </odoo>

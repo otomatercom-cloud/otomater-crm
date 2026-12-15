@@ -6,12 +6,13 @@ import { ModuleBoard, TaskBoard } from "@/components/boards";
 import { DataList } from "@/components/datalist";
 import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
 import { useMe } from "@/components/shell";
+import { ServiceBoard } from "@/components/services";
 import { Alert, Badge, Button, Card, Input, Label, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
 import { callMethod, createRec, downloadBase64, errMsg, fmtDate, m2oName, money, odoo, readRec, searchRead, uploadFile, writeRec } from "@/lib/api";
 import { expenseFields } from "@/lib/entities";
 import { METHODS, PROJECT_STAGES, toMap } from "@/lib/constants";
 
-const TABS = ["Overview", "Payments", "Tasks", "Modules", "Purchases", "Audit Trail"] as const;
+const TABS = ["Overview", "Payments", "Tasks", "Modules", "Purchases", "Services", "Audit Trail"] as const;
 
 function Row({ k, v }: { k: string; v: any }) {
   return <div className="flex justify-between gap-3 py-1.5 text-sm border-t first:border-0 border-cool-light"><span className="text-navy/60">{k}</span><span className="font-medium text-right">{v ?? "-"}</span></div>;
@@ -195,6 +196,7 @@ export default function ProjectDetail() {
             )} />
         </div>
       )}
+      {tab === "Services" && <ServiceBoard projectId={pid} />}
       {tab === "Audit Trail" && (
         <Card className="p-2">
           {audit.map((a) => (

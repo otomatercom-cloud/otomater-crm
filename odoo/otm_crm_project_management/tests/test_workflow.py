@@ -353,3 +353,40 @@ class TestOtmWorkflow(TransactionCase):
         self.assertAlmostEqual(sum(new.mapped("expected_amount")), V, 2)
         self.assertEqual(new[1].name, "Extra installment")
         self.assertFalse(keep.exists())
+
+    def test_project_services_and_renewal(self):
+        from datetime import timedelta
+        from odoo import fields
+        lead, q, project = self._project(mobile="9000000099")
+        today = fields.Date.context_today(self.env["otm.project"])
+        Svc = self.env["otm.project.service"]
+        near = Svc.with_user(self.pm).create({"name": "Prod VPS", "project_id": project.id, "service_type": "vps",
+                                              "expiry_date": today + timedelta(days=10), "renewal_amount": 6000,
+                                              "configuration": "4 vCPU / 8GB, Mumbai", "notify_days": 15})
+        far = Svc.create({"name": "Domain", "project_id": project.id, "service_type": "domain",
+                          "expiry_date": today + timedelta(days=200), "renewal_cycle": "yearly"})
+        gone = Svc.create({"name": "SSL", "project_id": project.id, "service_type": "ssl",
+                           "expiry_date": today - timedelta(days=2)})
+        self.assertEqual((near.state, far.state, gone.state), ("expiring", "active", "expired"))
+        self.assertEqual(near.days_left, 10)
+        Svc._cron_notify_expiry()
+        self.assertEqual(near.last_notified, False)  # 10 days left is not a notification point
+        self.assertTrue(gone.last_notified, "expired service must be notified")
+        near.write({"expiry_date": today + timedelta(days=7)})
+        near._compute_state()
+        Svc._cron_notify_expiry()
+        self.assertEqual(near.last_notified, today)
+        notes = self.env["otm.dashboard"].with_user(self.pm).get_my_work()["notifications"]
+        self.assertTrue(any("Prod VPS" in n["text"] for n in notes))
+        # renew: extends by one cycle and keeps history
+        old = near.expiry_date
+        near.with_user(self.pm).action_renew(amount=6500)
+        self.assertEqual(near.expiry_date, old + __import__("dateutil.relativedelta", fromlist=["x"]).relativedelta(years=1))
+        self.assertEqual(near.renewal_amount, 6500)
+        self.assertEqual(len(near.renewal_ids), 1)
+        self.assertEqual(near.state, "active")
+        with self.assertRaises(UserError):
+            near.action_renew(new_expiry=today)
+        with self.assertRaises(AccessError):
+            Svc.with_user(self.dev).search([])
+        self.assertTrue(self.env["otm.api"].with_user(self.acc).api_search_read("otm.project.service", [], ["name", "state", "days_left"]))

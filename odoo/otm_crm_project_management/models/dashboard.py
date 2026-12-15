@@ -147,6 +147,13 @@ class OtmDashboard(models.AbstractModel):
             n_exp = safe(lambda: env["otm.project.expense"].search_count([("approval_status", "=", "pending")]), 0)
             if n_exp:
                 notes.append({"level": "amber", "text": "%d purchase(s) waiting for approval" % n_exp, "link": "/purchases"})
+        for sv in safe(lambda: env["otm.project.service"].search(
+                [("closed", "=", False), ("state", "in", ("expiring", "expired"))], order="expiry_date", limit=6), env["otm.project.service"]):
+            left = sv.days_left
+            txt = "%s (%s) expired %d day(s) ago" % (sv.name, sv.project_id.name, -left) if left < 0 else \
+                "%s (%s) expires in %d day(s)" % (sv.name, sv.project_id.name, left)
+            notes.append({"level": "red" if left <= 3 else "amber", "text": txt + (" - renewal %s" % sv.renewal_amount if sv.renewal_amount else ""),
+                          "link": "/projects/%d" % sv.project_id.id})
         if is_mgr:
             for p in safe(lambda: env["otm.project"].search([("stage_code", "=", "awaiting_advance")], limit=3), env["otm.project"]):
                 notes.append({"level": "amber", "text": "%s is waiting for the advance payment" % p.name, "link": "/projects/%d" % p.id})
