@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_ticket_list" model="ir.ui.view">
+        <field name="name">otm.support.ticket.list</field>
+        <field name="model">otm.support.ticket</field>
+        <field name="arch" type="xml"><list decoration-danger="needs_reply and priority in ('high','urgent')" decoration-warning="needs_reply">
+            <field name="name"/><field name="project_id"/><field name="subject"/><field name="category"/><field name="priority"/>
+            <field name="assignee_id"/><field name="state" widget="badge"/><field name="needs_reply" column_invisible="1"/></list></field>
+    </record>
+    <record id="view_otm_ticket_form" model="ir.ui.view">
+        <field name="name">otm.support.ticket.form</field>
+        <field name="model">otm.support.ticket</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><group><field name="name"/><field name="project_id"/><field name="subject"/><field name="category"/></group>
+            <group><field name="priority"/><field name="state"/><field name="assignee_id"/><field name="from_portal"/></group></group>
+            <field name="description"/>
+            <field name="conversation_ids" readonly="1"><list><field name="date"/><field name="author_type"/><field name="author_name"/><field name="body"/></list></field>
+        </sheet><chatter/></form></field>
+    </record>
+    <record id="action_otm_ticket" model="ir.actions.act_window">
+        <field name="name">Support Tickets</field><field name="res_model">otm.support.ticket</field><field name="view_mode">list,form</field>
+    </record>
+</odoo>

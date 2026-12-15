@@ -147,6 +147,9 @@ class OtmDashboard(models.AbstractModel):
             n_exp = safe(lambda: env["otm.project.expense"].search_count([("approval_status", "=", "pending")]), 0)
             if n_exp:
                 notes.append({"level": "amber", "text": "%d purchase(s) waiting for approval" % n_exp, "link": "/purchases"})
+        n_tk = safe(lambda: env["otm.support.ticket"].search_count([("needs_reply", "=", True)]), 0)
+        if n_tk:
+            notes.append({"level": "amber", "text": "%d support ticket(s) waiting for your reply" % n_tk, "link": "/support"})
         for sv in safe(lambda: env["otm.project.service"].search(
                 [("closed", "=", False), ("state", "in", ("expiring", "expired"))], order="expiry_date", limit=6), env["otm.project.service"]):
             left = sv.days_left

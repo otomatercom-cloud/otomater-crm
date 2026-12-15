@@ -1,4 +1,4 @@
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.service.model import call_kw
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -390,3 +390,64 @@ class TestOtmWorkflow(TransactionCase):
         with self.assertRaises(AccessError):
             Svc.with_user(self.dev).search([])
         self.assertTrue(self.env["otm.api"].with_user(self.acc).api_search_read("otm.project.service", [], ["name", "state", "days_left"]))
+
+    def test_customer_portal_and_support(self):
+        lead, q, project = self._project(mobile="9000000111")
+        self.assertRegex(project.service_code, r"^OTM-[A-Z2-9]{6}$")
+        portal = self.env["otm.portal"]
+        portal._ensure_portal_key()
+        with self.assertRaises(AccessDenied):  # no password yet
+            portal.handle("login", None, {"code": project.service_code, "password": "x"})
+        creds = project.with_user(self.pm).action_reset_portal_password()
+        self.assertEqual(creds["service_code"], project.service_code)
+        with self.assertRaises(UserError):
+            project.with_user(self.dev).action_reset_portal_password()
+        for _i in range(2):
+            with self.assertRaises(AccessDenied):
+                portal.handle("login", None, {"code": project.service_code, "password": "wrong"})
+        r = portal.handle("login", None, {"code": project.service_code.lower(), "password": creds["password"]})
+        token = r["token"]
+        ov = portal.handle("overview", token, {})
+        self.assertEqual(ov["project"]["service_code"], project.service_code)
+        self.assertTrue(ov["milestones"])
+        self.assertNotIn("configuration", str(ov))
+        import base64
+        t = portal.handle("ticket_create", token, {"subject": "Site down", "description": "500 error", "category": "technical",
+                                                   "priority": "urgent", "files": [{"name": "shot.png", "data": base64.b64encode(b"PNGDATA").decode()}]})
+        ticket = self.env["otm.support.ticket"].browse(t["id"])
+        self.assertTrue(ticket.name.startswith("TKT/"))
+        self.assertTrue(ticket.needs_reply)
+        self.assertEqual(ticket.assignee_id, self.pm)
+        det = portal.handle("ticket", token, {"id": ticket.id})
+        self.assertEqual(det["messages"][0]["files"][0]["name"], "shot.png")
+        att = portal.handle("attachment", token, {"id": det["messages"][0]["files"][0]["id"]})
+        self.assertEqual(base64.b64decode(att["data"]), b"PNGDATA")
+        # staff replies -> waiting for customer
+        ticket.with_user(self.pm).action_reply("Looking into it")
+        self.assertEqual(ticket.state, "waiting_customer")
+        self.assertFalse(ticket.needs_reply)
+        portal.handle("ticket_reply", token, {"id": ticket.id, "body": "Thanks, any update?"})
+        self.assertEqual(ticket.state, "open")
+        self.assertTrue(ticket.needs_reply)
+        notes = self.env["otm.dashboard"].with_user(self.pm).get_my_work()["notifications"]
+        self.assertTrue(any("support ticket" in n["text"] for n in notes))
+        ticket.with_user(self.pm).action_reply("Fixed", state="resolved")
+        # another project's data is unreachable
+        other = self._project(mobile="9000000112")[2]
+        creds2 = other.with_user(self.pm).action_reset_portal_password()
+        tok2 = portal.handle("login", None, {"code": other.service_code, "password": creds2["password"]})["token"]
+        with self.assertRaises(UserError):
+            portal.handle("ticket", tok2, {"id": ticket.id})
+        with self.assertRaises(UserError):
+            portal.handle("attachment", tok2, {"id": det["messages"][0]["files"][0]["id"]})
+        # password reset invalidates old sessions; forged / disabled tokens fail
+        project.with_user(self.pm).action_reset_portal_password()
+        with self.assertRaises(AccessDenied):
+            portal.handle("overview", token, {})
+        with self.assertRaises(AccessDenied):
+            portal.handle("overview", token[:-3] + "abc", {})
+        # staff can reach tickets via the gateway; sales exec cannot
+        api = self.env["otm.api"].with_user(self.pm)
+        self.assertTrue(api.api_search_read("otm.support.ticket", [], ["name", "state", "needs_reply"]))
+        with self.assertRaises(AccessError):
+            self.env["otm.support.ticket"].with_user(self.sales).search([])

@@ -9,6 +9,9 @@ from . import task
 from . import module
 from . import expense
 from . import service
+from . import support
+from . import project_portal
+from . import portal
 from . import activity
 from . import dashboard
 from . import report

@@ -32,4 +32,5 @@
     <menuitem id="menu_otm_commissions" name="Commissions" parent="menu_otm_referral" action="action_otm_commission" sequence="20"
               groups="group_otm_admin,group_otm_accountant,group_otm_sales_manager"/>
     <menuitem id="menu_otm_services" name="Services &amp; Renewals" parent="menu_otm_root" action="action_otm_service" sequence="85"/>
+    <menuitem id="menu_otm_tickets" name="Support Tickets" parent="menu_otm_root" action="action_otm_ticket" sequence="87"/>
 </odoo>

@@ -40,3 +40,7 @@ Lead -> "Referred By" (pick or quick-create a referrer) + commission type (perce
 
 ## Services & Renewals
 Per project: VPS / domain / SSL / hosting etc. with configuration notes (no passwords), expiry date, renewal cycle and amount, notify-before days. Daily cron posts a notification (Odoo inbox + email to project manager, accountants, admins) at N days before (default 15), 7, 3, 1, 0 days and weekly after expiry; dashboard shows it too. "Renew" extends the expiry and keeps history. Web: Services & Renewals page + Services tab on a project. Needs outgoing mail configured in Odoo for emails.
+
+## Customer portal & support
+Every project gets a **Service Code** (`OTM-XXXXXX`). Staff set/reset the portal password on the project Overview tab (shown once, copy / WhatsApp share). Customers sign in at `https://<crm-domain>/portal/login` with code + password, see project status, payments, hosting/service expiry, and raise support tickets (with attachments). Staff handle tickets on **Support Tickets** (web) or Odoo > Support Tickets; new customer messages notify the assignee / project manager and appear on the dashboard.
+Setup: Odoo creates the system parameter `otm_crm.portal_key` on install/update. Put its value in `web/.env.local` as `PORTAL_KEY=...` and rebuild/restart the web app. Existing projects receive service codes automatically on update; each needs a password set before the customer can log in. Lock-out: 5 wrong passwords = 15 min.

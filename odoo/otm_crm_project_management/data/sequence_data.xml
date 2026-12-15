@@ -28,4 +28,11 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_otm_support_ticket" model="ir.sequence">
+        <field name="name">OTM Support Ticket</field>
+        <field name="code">otm.support.ticket</field>
+        <field name="prefix">TKT/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

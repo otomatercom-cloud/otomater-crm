@@ -44,7 +44,7 @@ export default function ProjectDetail() {
 
   const load = useCallback(async () => {
     try {
-      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id"]);
+      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id", "service_code", "portal_enabled", "portal_has_password", "portal_last_login", "open_ticket_count"]);
       const [m, a] = await Promise.all([
         searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference", ...(me.accounting ? ["invoice_id", "invoice_state", "invoice_payment_state", "invoice_total", "invoice_residual", "invoice_due_date"] : [])], 0, 50, "sequence, id"),
         searchRead("otm.project.activity", [["project_id", "=", pid]], ["date", "user_id", "kind", "from_stage", "to_stage", "amount", "note"], 0, 100, "date desc, id desc"),
@@ -73,6 +73,7 @@ export default function ProjectDetail() {
     return { st, label: st === "pending" ? "Not paid" : st === "draft" ? "Draft" : undefined };
   };
   const [plan, setPlan] = useState<any[] | null>(null);
+  const [creds, setCreds] = useState<any>(null);
   const openPlan = () => setPlan(ms.map((m) => ({ id: m.id, name: m.name, amount: m.expected_amount, due_date: m.due_date || "", locked: m.paid_amount > 0 || !!m.invoice_id, amountLocked: !!m.invoice_id, paid: m.paid_amount })));
   const planTotal = (plan || []).reduce((a, l) => a + (Number(l.amount) || 0), 0);
   const planDiff = p ? Math.round((p.project_value - planTotal) * 100) / 100 : 0;
@@ -126,6 +127,17 @@ export default function ProjectDetail() {
             <Row k="Customer" v={m2oName(p.partner_id)} /><Row k="Original Lead" v={m2oName(p.lead_id)} /><Row k="Accepted Quotation" v={m2oName(p.quotation_id)} />
             <Row k="Payment Template" v={m2oName(p.payment_template_id)} /><Row k="Start" v={fmtDate(p.start_date)} /><Row k="Expected Completion" v={fmtDate(p.expected_end_date)} />
             <div className="pt-2"><Label>Completion</Label><Progress value={p.progress} /></div>
+          </Card>
+          <Card className="p-4 space-y-2 md:col-span-2">
+            <h3 className="font-semibold">Customer Portal & Support</h3>
+            <Row k="Service Code" v={<span className="font-mono font-semibold">{p.service_code || "-"}</span>} />
+            <Row k="Portal login" v={!p.portal_has_password ? <Badge tone="amber">No password set yet</Badge> : p.portal_enabled ? <Badge tone="green">Enabled</Badge> : <Badge tone="red">Disabled</Badge>} />
+            <Row k="Last customer login" v={p.portal_last_login ? String(p.portal_last_login).slice(0, 16) : "-"} />
+            <Row k="Open support tickets" v={p.open_ticket_count} />
+            {canMove && <div className="flex flex-wrap gap-2 pt-1">
+              <Button size="sm" onClick={() => run(async () => { setCreds(await callMethod("otm.project", pid, "action_reset_portal_password")); }, "")}>{p.portal_has_password ? "Reset Portal Password" : "Set Portal Password"}</Button>
+              <Button size="sm" variant="outline" onClick={() => run(() => callMethod("otm.project", pid, "action_set_portal_enabled", [!p.portal_enabled]), "Portal access updated.")}>{p.portal_enabled ? "Disable Portal" : "Enable Portal"}</Button>
+            </div>}
           </Card>
           <Card className="p-4">
             <h3 className="font-semibold mb-2">Money</h3>
@@ -216,6 +228,22 @@ export default function ProjectDetail() {
           <Button variant="danger" className="w-full" disabled={reason.trim().length < 5}
             onClick={() => run(async () => { await callMethod("otm.project", pid, "action_override_stage", [target, reason]); setOverride(false); }, "Override applied and logged.")}>Apply Override</Button>
         </div>
+      </Modal>
+      <Modal open={!!creds} onClose={() => setCreds(null)} title="Customer Portal Login">
+        {creds && (() => {
+          const url = `${typeof window !== "undefined" ? window.location.origin : ""}/portal/login`;
+          const text = `Otomater customer portal\nWebsite: ${url}\nService Code: ${creds.service_code}\nPassword: ${creds.password}\nUse it to track your project and raise support requests.`;
+          return (
+            <div className="space-y-3">
+              <Alert tone="amber">Copy the password now. It is stored encrypted and cannot be shown again (reset to get a new one).</Alert>
+              <pre className="whitespace-pre-wrap rounded-lg bg-soft p-3 text-sm">{text}</pre>
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={() => { navigator.clipboard?.writeText(text); setMsg("Copied."); }}>Copy</Button>
+                <a className="flex-1" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Button variant="outline" className="w-full">Share on WhatsApp</Button></a>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
       <Modal open={!!plan} onClose={() => setPlan(null)} title="Edit Payment Plan" wide>
         {plan && p && (
