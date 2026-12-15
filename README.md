@@ -23,3 +23,9 @@ pm2 start npm --name otm-crm -- start -- -p 3000   # or: pm2 restart otm-crm --u
 ## Roles
 Viewer, Sales Executive, Sales Manager, Developer, Project Manager, Accountant, Admin (Odoo groups, privilege "Otomater CRM").
 Payment-gated stages: each milestone's gate stage cannot be entered until it is fully paid; override needs PM/Admin + reason and is audit-logged.
+
+## Android app (Capacitor)
+`mobile/` is a native Android shell around the deployed frontend (camera/file upload for payment proofs works).
+1. GitHub repo > Settings > Secrets and variables > Actions > **Variables** > add `CAP_SERVER_URL` = your HTTPS frontend URL (e.g. https://crm.otomater.com).
+2. Actions tab > "Build Android APK" > Run workflow > download artifact `otomater-crm-apk` (app-debug.apk) and install on the phone.
+Local build: `cd mobile && npm install && CAP_SERVER_URL=https://... npx cap sync android && cd android && ./gradlew assembleDebug`.
