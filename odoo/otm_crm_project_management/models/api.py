@@ -21,7 +21,7 @@ CALLS = {
     "otm.project.task": {"action_set_status"},
     "otm.project.module": {"action_set_status", "action_approve"},
     "otm.project.expense": {"action_submit", "action_approve", "action_reject", "action_mark_paid"},
-    "otm.dashboard": {"get_data"},
+    "otm.dashboard": {"get_data", "get_my_work"},
     "otm.report": {"list_reports", "run", "export_xlsx", "export_pdf"},
 }
 MAX_LIMIT = 200

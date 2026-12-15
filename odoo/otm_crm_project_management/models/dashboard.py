@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 
 
@@ -89,3 +91,55 @@ class OtmDashboard(models.AbstractModel):
         charts["project_progress"] = [{"label": p.name, "reference": p.reference, "value": p.progress}
                                       for p in active.sorted("progress", reverse=True)[:10]]
         return {"kpis": kpis, "charts": charts, "currency": self.env.company.currency_id.symbol}
+
+    @api.model
+    def get_my_work(self):
+        """Follow-ups, tasks and notifications for the logged-in user (record rules apply)."""
+        env, uid = self.env, self.env.uid
+        today = fields.Date.context_today(self)
+        week = today + timedelta(days=7)
+        user = env.user
+        is_mgr = user.has_group("otm_crm_project_management.group_otm_admin") or \
+            user.has_group("otm_crm_project_management.group_otm_project_manager")
+        is_fin = is_mgr or user.has_group("otm_crm_project_management.group_otm_accountant")
+
+        Lead, Task, Quote = env["otm.lead"], env["otm.project.task"], env["otm.quotation"]
+        fl = Lead.search([("user_id", "=", uid), ("next_followup_date", "!=", False), ("next_followup_date", "<=", week),
+                          ("stage_code", "not in", ("lost", "confirmed"))], order="next_followup_date, id", limit=15)
+        followups = [{
+            "id": l.id, "name": l.contact_name, "company": l.company_name or "", "mobile": l.mobile,
+            "date": str(l.next_followup_date), "overdue": l.next_followup_date < today,
+            "today": l.next_followup_date == today, "quality": l.quality if "quality" in l._fields else "",
+        } for l in fl]
+
+        tasks_rec = Task.search([("user_id", "=", uid), ("status", "!=", "done")], order="deadline, id", limit=15)
+        tasks = [{
+            "id": t.id, "name": t.name, "project_id": t.project_id.id, "project": t.project_id.name,
+            "deadline": str(t.deadline or ""), "late": bool(t.is_late), "status": t.status,
+        } for t in tasks_rec]
+
+        notes = []
+        n_over = sum(1 for f in followups if f["overdue"])
+        if n_over:
+            notes.append({"level": "red", "text": "%d follow-up(s) overdue" % n_over, "link": "/leads"})
+        n_today = sum(1 for f in followups if f["today"])
+        if n_today:
+            notes.append({"level": "amber", "text": "%d follow-up(s) due today" % n_today, "link": "/leads"})
+        n_late = Task.search_count([("user_id", "=", uid), ("is_late", "=", True)])
+        if n_late:
+            notes.append({"level": "red", "text": "%d of your task(s) are past deadline" % n_late, "link": "/tasks"})
+        for q in Quote.search([("state", "=", "accepted"), ("accepted_date", ">=", today - timedelta(days=3))], limit=5):
+            notes.append({"level": "green", "text": "Quotation %s accepted" % q.name, "link": "/quotations/%d" % q.id})
+        for q in Quote.search([("state", "=", "viewed")], order="id desc", limit=3):
+            notes.append({"level": "blue", "text": "Quotation %s was viewed by the customer" % q.name, "link": "/quotations/%d" % q.id})
+        if is_fin:
+            for m in env["otm.payment.milestone"].search([("payment_status", "=", "overdue")], limit=5):
+                notes.append({"level": "red", "text": "Payment overdue: %s - %s" % (m.project_id.name, m.name),
+                              "link": "/projects/%d" % m.project_id.id})
+            n_exp = env["otm.project.expense"].search_count([("approval_status", "=", "pending")])
+            if n_exp:
+                notes.append({"level": "amber", "text": "%d purchase(s) waiting for approval" % n_exp, "link": "/purchases"})
+        if is_mgr:
+            for p in env["otm.project"].search([("stage_code", "=", "awaiting_advance")], limit=3):
+                notes.append({"level": "amber", "text": "%s is waiting for the advance payment" % p.name, "link": "/projects/%d" % p.id})
+        return {"followups": followups, "tasks": tasks, "notifications": notes}

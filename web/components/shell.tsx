@@ -50,7 +50,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <MeCtx.Provider value={me}>
       <div className="min-h-screen md:flex">
         <aside className="hidden md:flex w-64 shrink-0 flex-col bg-navy text-white h-screen sticky top-0">
-          <div className="px-5 py-5 text-lg font-semibold tracking-tight">Otomater <span className="text-emerald">CRM</span></div>
+          <div className="px-5 py-5 flex items-center gap-2.5 text-lg font-semibold tracking-tight"><img src="/logo-light.png" alt="" className="h-8 w-8" />Otomater <span className="text-[#4cc9a4]">CRM</span></div>
           <Nav />
           <div className="p-3 border-t border-white/10 text-xs">
             <div className="px-2 pb-2 text-white/70 truncate">{me.name} - {me.company}</div>
@@ -59,7 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </aside>
         <div className="flex-1 min-w-0 flex flex-col">
           <header className="md:hidden sticky top-0 z-30 flex items-center justify-between bg-navy text-white px-4 h-14">
-            <span className="font-semibold">Otomater <span className="text-emerald">CRM</span></span>
+            <span className="flex items-center gap-2 font-semibold"><img src="/logo-light.png" alt="" className="h-7 w-7" />Otomater <span className="text-[#4cc9a4]">CRM</span></span>
             <button aria-label="Menu" onClick={() => setOpen(true)} className="p-2 -mr-2"><Menu size={22} /></button>
           </header>
           {open && (

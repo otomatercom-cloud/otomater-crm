@@ -1,12 +1,12 @@
 "use client";
-import { FileText, FolderKanban, Sparkles, UserPlus } from "lucide-react";
+import { Bell, CalendarClock, CheckSquare, FileText, FolderKanban, Phone, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { M2OSelect } from "@/components/fields";
 import { useMe } from "@/components/shell";
 import { Alert, Card, Input, Label, Progress, Spinner } from "@/components/ui";
-import { errMsg, m2oId, money, odoo } from "@/lib/api";
+import { errMsg, fmtDate, m2oId, money, odoo } from "@/lib/api";
 
 const PAL = ["#1F7A63", "#081C2D", "#9AA3A8", "#3b82a6", "#d6a23a", "#b4533c", "#6b7f8c"];
 
@@ -22,6 +22,59 @@ const ChartCard = ({ title, children }: { title: string; children: React.ReactNo
   <Card className="p-4"><h3 className="text-sm font-semibold text-navy mb-3 pb-2 border-b border-emerald/20">{title}</h3><div className="h-60">{children}</div></Card>
 );
 
+
+const TONE: Record<string, string> = { red: "bg-red-500", amber: "bg-amber-500", green: "bg-emerald", blue: "bg-sky-500" };
+
+function Panel({ icon, title, count, children }: { icon: React.ReactNode; title: string; count?: number; children: React.ReactNode }) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 bg-emerald-soft border-b border-emerald/30">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-navy"><span className="text-emerald">{icon}</span>{title}</h3>
+        {count !== undefined && <span className="rounded-full bg-emerald px-2 py-0.5 text-xs font-medium text-white">{count}</span>}
+      </div>
+      <div className="max-h-72 overflow-auto divide-y divide-cool-light">{children}</div>
+    </Card>
+  );
+}
+const Empty = ({ text }: { text: string }) => <div className="px-4 py-6 text-center text-sm text-cool">{text}</div>;
+
+function MyWork() {
+  const [w, setW] = useState<any>(null);
+  useEffect(() => { odoo("call", { model: "otm.dashboard", res_id: false, method: "get_my_work", args: [] }).then(setW).catch(() => setW({ followups: [], tasks: [], notifications: [] })); }, []);
+  if (!w) return null;
+  return (
+    <div className="grid lg:grid-cols-3 gap-4">
+      <Panel icon={<Phone size={16} />} title="Follow-ups" count={w.followups.length}>
+        {w.followups.length === 0 && <Empty text="No follow-ups due this week." />}
+        {w.followups.map((f: any) => (
+          <Link key={f.id} href={`/leads/${f.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-soft">
+            <div className="min-w-0"><div className="text-sm font-medium truncate">{f.name}{f.company && <span className="text-navy/50 font-normal"> - {f.company}</span>}</div>
+              <div className="text-xs text-navy/60">{f.mobile}</div></div>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${f.overdue ? "bg-red-100 text-red-700" : f.today ? "bg-amber-100 text-amber-700" : "bg-emerald-soft text-emerald"}`}>{f.overdue ? "Overdue " : f.today ? "Today " : ""}{fmtDate(f.date)}</span>
+          </Link>
+        ))}
+      </Panel>
+      <Panel icon={<CheckSquare size={16} />} title="My Tasks" count={w.tasks.length}>
+        {w.tasks.length === 0 && <Empty text="No open tasks assigned to you." />}
+        {w.tasks.map((t: any) => (
+          <Link key={t.id} href={`/projects/${t.project_id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-soft">
+            <div className="min-w-0"><div className="text-sm font-medium truncate">{t.name}</div><div className="text-xs text-navy/60 truncate">{t.project}</div></div>
+            <span className={`shrink-0 text-xs flex items-center gap-1 ${t.late ? "text-red-600 font-medium" : "text-navy/60"}`}><CalendarClock size={12} />{t.deadline ? fmtDate(t.deadline) : "No deadline"}</span>
+          </Link>
+        ))}
+      </Panel>
+      <Panel icon={<Bell size={16} />} title="Notifications" count={w.notifications.length}>
+        {w.notifications.length === 0 && <Empty text="You are all caught up." />}
+        {w.notifications.map((n: any, i: number) => (
+          <Link key={i} href={n.link} className="flex items-start gap-3 px-4 py-2.5 hover:bg-soft">
+            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE[n.level] || "bg-cool"}`} />
+            <span className="text-sm">{n.text}</span>
+          </Link>
+        ))}
+      </Panel>
+    </div>
+  );
+}
 
 function greeting(h: number) {
   if (h < 12) return "Good Morning";
@@ -97,6 +150,7 @@ export default function Dashboard() {
       {err && <Alert>{err}</Alert>}
       {!d ? <Spinner /> : (
         <div className="space-y-4">
+          <MyWork />
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-3">
             <Kpi label="Total Leads" value={k.total_leads} />
             <Kpi label="New Leads" value={k.new_leads} />

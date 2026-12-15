@@ -21,6 +21,7 @@ export default function LoginPage() {
     <div className="min-h-screen grid place-items-center bg-navy p-4">
       <Card className="w-full max-w-sm p-6 space-y-4">
         <div>
+          <img src="/logo.png" alt="Otomater" className="h-14 w-14 mb-3" />
           <h1 className="text-2xl font-semibold">Otomater <span className="text-emerald">CRM</span></h1>
           <p className="text-sm text-navy/60">Sign in with your Odoo account</p>
         </div>

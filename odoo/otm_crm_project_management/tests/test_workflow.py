@@ -265,3 +265,6 @@ class TestOtmWorkflow(TransactionCase):
             api.api_write("otm.project.activity", 1, {})
         res = call_kw(self.env["otm.api"].with_user(self.pm), "api_search_read", ["otm.lead", [], ["name"], 0, 5], {})
         self.assertIn("total", res)
+        work = self.env["otm.dashboard"].with_user(self.pm).get_my_work()
+        self.assertEqual(set(work), {"followups", "tasks", "notifications"})
+        self.assertTrue(self.env["otm.api"].with_user(self.pm).call("otm.dashboard", False, "get_my_work"))
