@@ -317,3 +317,39 @@ class TestOtmWorkflow(TransactionCase):
         # gateway exposes the new models to finance users
         api = self.env["otm.api"].with_user(self.acc)
         self.assertTrue(api.api_search_read("otm.referrer", [], ["name", "payable_amount"]))
+
+    def test_edit_payment_plan(self):
+        lead, q, project = self._project(mobile="9000000088")
+        V = project.project_value
+        ms = project.milestone_ids.sorted("sequence")
+        first = ms[0]
+        self.env["otm.payment.transaction"].create({"milestone_id": first.id, "amount": first.expected_amount / 2})
+        with self.assertRaises(UserError):
+            project.with_user(self.dev).action_set_payment_plan([{"name": "x", "amount": V}])
+        # amounts must add up to the project value
+        with self.assertRaises(UserError):
+            project.with_user(self.acc).action_set_payment_plan([{"id": first.id, "name": "Adv", "amount": V - 1}])
+        # cannot drop a milestone that already has a payment, nor go below what was paid
+        with self.assertRaises(UserError):
+            project.with_user(self.acc).action_set_payment_plan([{"name": "All", "amount": V}])
+        with self.assertRaises(UserError):
+            project.with_user(self.acc).action_set_payment_plan(
+                [{"id": first.id, "name": "Adv", "amount": 1.0}] + [{"id": m.id, "name": m.name, "amount": m.expected_amount} for m in ms[1:]] +
+                [{"name": "Rest", "amount": V - 1.0 - sum(ms[1:].mapped("expected_amount"))}])
+        # valid: 3 irregular milestones, first keeps its payment
+        a = round(V * 0.3, 2)
+        b = round(V * 0.2, 2)
+        plan = [{"id": first.id, "name": "Advance", "amount": a},
+                {"name": "Extra installment", "amount": b, "due_date": "2027-01-10"},
+                {"name": "Balance", "amount": V - a - b}]
+        keep = ms[1:]
+        # existing later milestones without payments may be removed
+        project.with_user(self.acc).action_set_payment_plan(plan)
+        project.invalidate_recordset()
+        new = project.milestone_ids.sorted("sequence")
+        self.assertEqual(len(new), 3)
+        self.assertEqual(new[0].id, first.id)
+        self.assertAlmostEqual(new[0].expected_amount, a, 2)
+        self.assertAlmostEqual(sum(new.mapped("expected_amount")), V, 2)
+        self.assertEqual(new[1].name, "Extra installment")
+        self.assertFalse(keep.exists())

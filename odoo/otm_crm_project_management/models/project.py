@@ -208,6 +208,55 @@ class OtmProject(models.Model):
         return {"type": "ir.actions.act_window", "res_model": "otm.stage.override.wizard", "view_mode": "form",
                 "target": "new", "context": {"default_project_id": self.id}}
 
+    def action_set_payment_plan(self, lines):
+        """Rewrite the payment plan after the project exists. `lines`: [{id?, name, amount, due_date?, kind?}].
+        Amounts must add up to the project value. Milestones with payments or an invoice are protected."""
+        self.ensure_one()
+        env = self.env
+        if not (env.user.has_group("otm_crm_project_management.group_otm_admin")
+                or env.user.has_group("otm_crm_project_management.group_otm_accountant")):
+            raise UserError(_("Only Administrators and Accountants can change the payment plan."))
+        value, cur = self.project_value, self.currency_id
+        if not lines:
+            raise UserError(_("The payment plan needs at least one milestone."))
+        if cur.compare_amounts(sum(float(l.get("amount") or 0) for l in lines), value) != 0:
+            raise UserError(_("Milestone amounts must add up to the project value %(v)s (now %(t)s).",
+                              v=value, t=sum(float(l.get("amount") or 0) for l in lines)))
+        existing = {m.id: m for m in self.milestone_ids}
+        kept = {int(l["id"]) for l in lines if l.get("id")}
+        has_invoice = "invoice_id" in env["otm.payment.milestone"]._fields
+        cmds = []
+        for mid, m in existing.items():
+            if mid not in kept:
+                if m.transaction_ids or (has_invoice and m.invoice_id):
+                    raise UserError(_("'%s' already has a payment or invoice and cannot be removed.", m.name))
+                cmds.append((2, mid))
+        for seq, l in enumerate(lines, start=1):
+            amount = float(l.get("amount") or 0)
+            if amount <= 0 or not (l.get("name") or "").strip():
+                raise UserError(_("Every milestone needs a name and an amount above zero."))
+            vals = {"name": l["name"].strip(), "percentage": amount * 100.0 / value if value else 0.0,
+                    "due_date": l.get("due_date") or False, "sequence": seq * 10}
+            if l.get("id"):
+                m = existing.get(int(l["id"]))
+                if not m:
+                    raise UserError(_("Unknown milestone."))
+                if cur.compare_amounts(amount, m.paid_amount) < 0:
+                    raise UserError(_("'%(m)s' already has %(p)s received; the amount cannot be lower.", m=m.name, p=m.paid_amount))
+                if has_invoice and m.invoice_id and cur.compare_amounts(amount, m.expected_amount) != 0:
+                    raise UserError(_("'%s' is already invoiced. Cancel the invoice in Accounting first to change its amount.", m.name))
+                cmds.append((1, m.id, vals))
+            else:
+                vals.update(kind=l.get("kind") or "other")
+                cmds.append((0, 0, vals))
+        self.sudo().with_context(otm_plan_edit=True).write({"milestone_ids": cmds})
+        self.sudo().message_post(body=_("Payment plan changed by %s.", env.user.name))
+        self.env["otm.project.activity"].sudo().create({
+            "project_id": self.id, "kind": "payment", "amount": 0, "user_id": env.uid,
+            "note": _("Payment plan edited: %s", ", ".join("%s %s" % (l["name"], l["amount"]) for l in lines))})
+        self.sudo()._on_payment_change()
+        return True
+
     def _on_payment_change(self):
         """Called after a payment transaction is recorded or removed."""
         for p in self:

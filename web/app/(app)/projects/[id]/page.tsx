@@ -1,12 +1,12 @@
 "use client";
-import { FileText, Paperclip, Plus, RefreshCw } from "lucide-react";
+import { FileText, Paperclip, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModuleBoard, TaskBoard } from "@/components/boards";
 import { DataList } from "@/components/datalist";
 import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
 import { useMe } from "@/components/shell";
-import { Alert, Badge, Button, Card, Label, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Input, Label, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
 import { callMethod, createRec, downloadBase64, errMsg, fmtDate, m2oName, money, odoo, readRec, searchRead, uploadFile, writeRec } from "@/lib/api";
 import { expenseFields } from "@/lib/entities";
 import { METHODS, PROJECT_STAGES, toMap } from "@/lib/constants";
@@ -71,6 +71,17 @@ export default function ProjectDetail() {
     const st = m.invoice_state === "draft" ? "draft" : overdue ? "overdue" : m.invoice_payment_state === "paid" || m.invoice_payment_state === "in_payment" ? "paid" : m.invoice_payment_state === "partial" ? "partial" : "pending";
     return { st, label: st === "pending" ? "Not paid" : st === "draft" ? "Draft" : undefined };
   };
+  const [plan, setPlan] = useState<any[] | null>(null);
+  const openPlan = () => setPlan(ms.map((m) => ({ id: m.id, name: m.name, amount: m.expected_amount, due_date: m.due_date || "", locked: m.paid_amount > 0 || !!m.invoice_id, amountLocked: !!m.invoice_id, paid: m.paid_amount })));
+  const planTotal = (plan || []).reduce((a, l) => a + (Number(l.amount) || 0), 0);
+  const planDiff = p ? Math.round((p.project_value - planTotal) * 100) / 100 : 0;
+  const setLine = (i: number, v: any) => setPlan((pl) => (pl || []).map((l, k) => (k === i ? { ...l, ...v } : l)));
+  async function savePlan() {
+    await run(async () => {
+      await callMethod("otm.project", pid, "action_set_payment_plan", [(plan || []).map((l) => ({ id: l.id || false, name: l.name, amount: Number(l.amount), due_date: l.due_date || false }))]);
+      setPlan(null);
+    }, "Payment plan updated.");
+  }
   async function savePayment() {
     await run(async () => {
       const tx = await createRec("otm.payment.transaction", { milestone_id: pay.id, amount: payForm.amount, date: payForm.date, method: payForm.method, reference: payForm.reference || false, notes: payForm.notes || false });
@@ -160,6 +171,7 @@ export default function ProjectDetail() {
           ))}
           <div className="flex items-center justify-between pt-2">
             <h3 className="font-semibold">Payment History</h3>
+            {canPay && <Button size="sm" variant="outline" onClick={openPlan}><Pencil size={14} /> Edit Payment Plan</Button>}
             {me.accounting && canPay && <Button size="sm" variant="outline" onClick={() => run(async () => { for (const m of ms) if (m.invoice_id) await callMethod("otm.payment.milestone", m.id, "action_sync_accounting"); }, "Synced with Accounting.")}><RefreshCw size={14} /> Sync from Accounting</Button>}
           </div>
           <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet."
@@ -201,6 +213,28 @@ export default function ProjectDetail() {
           <Button variant="danger" className="w-full" disabled={reason.trim().length < 5}
             onClick={() => run(async () => { await callMethod("otm.project", pid, "action_override_stage", [target, reason]); setOverride(false); }, "Override applied and logged.")}>Apply Override</Button>
         </div>
+      </Modal>
+      <Modal open={!!plan} onClose={() => setPlan(null)} title="Edit Payment Plan" wide>
+        {plan && p && (
+          <div className="space-y-3">
+            <div className="text-xs text-navy/60">Project value {money(p.project_value, cur)}. Amounts must add up to it. Rows with a payment or invoice cannot be deleted; invoiced rows keep their amount.</div>
+            {plan.map((l, i) => (
+              <div key={i} className="grid grid-cols-2 md:grid-cols-12 gap-2 rounded-lg border border-emerald/30 p-2 items-end">
+                <div className="col-span-2 md:col-span-4"><Label>Milestone</Label><Input value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} /></div>
+                <div className="md:col-span-3"><Label>Amount</Label><Input type="number" inputMode="decimal" disabled={l.amountLocked} value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></div>
+                <div className="md:col-span-1 text-xs text-navy/60 pb-2">{p.project_value ? ((Number(l.amount) || 0) * 100 / p.project_value).toFixed(1) : 0}%</div>
+                <div className="md:col-span-3"><Label>Due date</Label><Input type="date" value={l.due_date || ""} onChange={(e) => setLine(i, { due_date: e.target.value })} /></div>
+                <div className="md:col-span-1 flex justify-end"><button aria-label="Remove" disabled={l.locked} className="p-2 text-red-600 disabled:opacity-30" onClick={() => setPlan(plan.filter((_, k) => k !== i))}><Trash2 size={16} /></button></div>
+                {l.paid > 0 && <div className="col-span-2 md:col-span-12 text-xs text-emerald">Received so far: {money(l.paid, cur)}</div>}
+              </div>
+            ))}
+            <div className="flex items-center justify-between">
+              <Button size="sm" variant="outline" onClick={() => setPlan([...plan, { name: "", amount: planDiff > 0 ? planDiff : 0, due_date: "" }])}><Plus size={14} /> Add milestone</Button>
+              <span className={`text-sm font-semibold ${planDiff === 0 ? "text-emerald" : "text-red-600"}`}>{planDiff === 0 ? "Total matches" : planDiff > 0 ? `${money(planDiff, cur)} still to allocate` : `${money(-planDiff, cur)} over`}</span>
+            </div>
+            <Button className="w-full" disabled={planDiff !== 0 || plan.some((l) => !l.name || !(Number(l.amount) > 0))} onClick={savePlan}>Save Payment Plan</Button>
+          </div>
+        )}
       </Modal>
       <Modal open={!!pay} onClose={() => setPay(null)} title={`Record Payment - ${pay?.name || ""}`}>
         {pay && (

@@ -17,7 +17,7 @@ CALLS = {
     "otm.quotation": {"action_submit", "action_send_email", "action_send_whatsapp", "get_pdf_base64", "action_resend",
                       "action_accept", "action_reject", "action_revise", "action_mark_viewed", "api_revise"},
     "otm.quotation.convert.wizard": {"api_convert"},
-    "otm.project": {"action_move_stage", "action_override_stage"},
+    "otm.project": {"action_move_stage", "action_override_stage", "action_set_payment_plan"},
     "otm.project.task": {"action_set_status"},
     "otm.project.module": {"action_set_status", "action_approve"},
     "otm.project.expense": {"action_submit", "action_approve", "action_reject", "action_mark_paid"},

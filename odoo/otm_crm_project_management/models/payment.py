@@ -126,6 +126,8 @@ class OtmPaymentMilestone(models.Model):
 
     @api.constrains("project_id", "percentage")
     def _check_project_total(self):
+        if self.env.context.get("otm_plan_edit"):
+            return  # action_set_payment_plan validates the whole plan itself
         for p in self.mapped("project_id"):
             total = sum(p.milestone_ids.mapped("percentage"))
             if p.milestone_ids and abs(total - 100.0) > 0.001:
