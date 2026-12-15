@@ -83,7 +83,7 @@ class OtmApi(models.AbstractModel):
 
     @api.model
     def api_name_search(self, model, term="", domain=None, limit=20):
-        return self._model(model).name_search(term or "", args=domain or [], limit=limit)
+        return self._model(model).name_search(term or "", domain=domain or [], limit=limit)
 
     @api.model
     def fields_meta(self, model):
