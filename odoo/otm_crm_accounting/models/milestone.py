@@ -4,7 +4,7 @@ from odoo.addons.otm_crm_project_management.models import api as core_api
 
 G = "otm_crm_project_management.group_otm_"
 core_api.CALLS.setdefault("otm.payment.milestone", set()).update(
-    {"action_create_invoice", "action_sync_accounting", "get_invoice_pdf_base64"})
+    {"action_create_invoice", "action_sync_accounting", "get_invoice_pdf_base64", "action_cancel_invoice"})
 
 
 class OtmPaymentMilestone(models.Model):
@@ -79,6 +79,31 @@ class OtmPaymentMilestone(models.Model):
         p.message_post(body=_("Invoice %(i)s created for milestone %(m)s (%(a)s).", i=inv.name or _("draft"),
                               m=m.name, a=inv.amount_total))
         return {"id": inv.id, "name": inv.name or "", "total": inv.amount_total}
+
+    def action_cancel_invoice(self):
+        """Cancel the milestone's invoice in Accounting and detach it, so the milestone can be re-invoiced
+        and the payment plan edited. Posted invoices are cancelled (kept for audit), never deleted, to keep the
+        invoice number sequence intact."""
+        self._check_fin()
+        self.ensure_one()
+        m = self.sudo()
+        inv = m.invoice_id
+        if not inv:
+            raise UserError(_("'%s' has no invoice.", m.name))
+        if inv.state == "posted" and (inv.payment_state in ("paid", "in_payment", "partial")
+                                      or not inv.currency_id.is_zero(inv.amount_total - inv.amount_residual)):
+            raise UserError(_("Invoice %s already has payments. Unreconcile / delete those payments first.", inv.name))
+        if m.transaction_ids:
+            raise UserError(_("'%s' has recorded payments. Delete the payment records first (Administrator).", m.name))
+        name = inv.name
+        if inv.state == "posted":
+            inv.button_draft()
+        if inv.state == "draft":
+            inv.button_cancel()
+        m.invoice_id = False
+        m.message_post(body=_("Invoice %(n)s cancelled by %(u)s and detached from this milestone.",
+                              n=name, u=self.env.user.name))
+        return True
 
     def get_invoice_pdf_base64(self):
         import base64

@@ -160,6 +160,7 @@ export default function ProjectDetail() {
                     <StatusBadge value={invLabel(m)!.st} label={invLabel(m)!.label} />
                     <span className="text-navy/60">Total {money(m.invoice_total, cur)} - Due {money(m.invoice_residual, cur)}</span>
                     <Button size="sm" variant="outline" className="ml-auto" onClick={() => invoicePdf(m)}>Invoice PDF</Button>
+                    {canPay && <Button size="sm" variant="outline" onClick={() => { if (window.confirm(`Cancel invoice ${m2oName(m.invoice_id)}? It stays in Accounting as Cancelled and this milestone can be invoiced again.`)) run(() => callMethod("otm.payment.milestone", m.id, "action_cancel_invoice"), "Invoice cancelled."); }}>Cancel Invoice</Button>}
                   </>) : (<>
                     <span className="text-navy/70">Not invoiced yet</span>
                     {canPay && <Button size="sm" className="ml-auto" onClick={() => run(() => callMethod("otm.payment.milestone", m.id, "action_create_invoice"), "Invoice created in Accounting.")}>Create Invoice</Button>}

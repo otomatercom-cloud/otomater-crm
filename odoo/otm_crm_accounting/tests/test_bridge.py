@@ -99,3 +99,30 @@ class TestAccountingBridge(AccountTestInvoicingCommon):
         self.assertTrue(r["id"])
         api.call("otm.payment.milestone", ms[1].id, "action_sync_accounting")
         self.assertIn("notifications", self.env["otm.dashboard"].with_user(self.acc).get_my_work())
+
+    def test_cancel_invoice_then_edit_plan(self):
+        ms = self.project.milestone_ids.sorted("sequence")
+        m = ms[0]
+        self._inv(m)
+        inv = m.invoice_id
+        with self.assertRaises(UserError):  # amount locked while invoiced
+            self.project.with_user(self.acc).action_set_payment_plan(
+                [{"id": m.id, "name": m.name, "amount": m.expected_amount - 10}] +
+                [{"id": x.id, "name": x.name, "amount": x.expected_amount + (10 if x == ms[1] else 0)} for x in ms[1:]])
+        with self.assertRaises(AccessError):
+            m.with_user(self.sales).action_cancel_invoice()
+        m.with_user(self.acc).action_cancel_invoice()
+        self.assertEqual(inv.state, "cancel")
+        self.assertFalse(m.invoice_id)
+        # now the plan can change and the milestone can be invoiced again
+        m.invalidate_recordset()
+        plan = [{"id": m.id, "name": m.name, "amount": m.expected_amount - 10}] + \
+               [{"id": x.id, "name": x.name, "amount": x.expected_amount + (10 if x == ms[1] else 0)} for x in ms[1:]]
+        self.project.with_user(self.acc).action_set_payment_plan(plan)
+        m.invalidate_recordset()
+        self._inv(m)
+        self.assertAlmostEqual(m.invoice_id.amount_total, m.expected_amount, delta=0.02)
+        # a paid invoice cannot be cancelled
+        self.env["otm.payment.transaction"].with_user(self.acc).create({"milestone_id": m.id, "amount": m.expected_amount})
+        with self.assertRaises(UserError):
+            m.with_user(self.acc).action_cancel_invoice()
