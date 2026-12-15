@@ -18,7 +18,14 @@ export function M2OSelect({ relation, value, onChange, domain, disabled, placeho
   const [opts, setOpts] = useState<[number, string][]>([]);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const label = Array.isArray(value) ? value[1] : "";
+  const [fetched, setFetched] = useState("");
+  const vid = Array.isArray(value) ? value[0] : 0;
+  const needName = Array.isArray(value) && !value[1];
+  useEffect(() => {
+    if (!needName || !vid) { setFetched(""); return; }
+    readRec(relation, vid, ["display_name"]).then((r) => setFetched(r.display_name || "")).catch(() => setFetched(""));
+  }, [needName, vid, relation]);
+  const label = Array.isArray(value) ? value[1] || fetched : "";
   const timer = useRef<any>(null);
   useEffect(() => {
     if (!open) return;
