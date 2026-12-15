@@ -1,5 +1,5 @@
 "use client";
-import { Bell, CalendarClock, CheckSquare, FileText, FolderKanban, Phone, Sparkles, UserPlus } from "lucide-react";
+import { Bell, CalendarClock, CheckSquare, Landmark, FileText, FolderKanban, Phone, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -172,6 +172,26 @@ export default function Dashboard() {
             <Kpi label="External Project Expenses" value={money(k.external_expenses, cur)} />
             <Kpi label="Estimated Project Profit" value={money(k.estimated_profit, cur)} tone={k.estimated_profit < 0 ? "red" : "green"} />
           </div>
+          {k.accounting && (
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-navy mb-2"><Landmark size={16} className="text-emerald" /> Accounts <span className="text-xs font-normal text-navy/50">from Accounting - {k.acc_invoice_count} invoice(s)</span></h3>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <Kpi label="Invoiced" value={money(k.acc_invoiced, cur)} />
+                <Kpi label="Received (Accounting)" value={money(k.acc_received, cur)} tone="green" />
+                <Kpi label="Receivable (Due)" value={money(k.acc_outstanding, cur)} tone="amber" />
+                <Kpi label="Overdue Invoices" value={money(k.acc_overdue, cur)} tone="red" />
+                <Kpi label="Yet to Invoice" value={money(k.acc_unbilled, cur)} />
+              </div>
+              <div className="grid md:grid-cols-2 gap-4 mt-3">
+                <ChartCard title="Invoiced vs Received (by month)">
+                  <ResponsiveContainer><BarChart data={c.invoiced_vs_received}><CartesianGrid strokeDasharray="3 3" stroke="#e3e7ea" /><XAxis dataKey="label" fontSize={11} /><YAxis fontSize={11} /><Tooltip /><Legend /><Bar dataKey="invoiced" name="Invoiced" fill="#081C2D" radius={[4, 4, 0, 0]} /><Bar dataKey="received" name="Received" fill="#1F7A63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
+                </ChartCard>
+                <ChartCard title="Invoice Status">
+                  <ResponsiveContainer><PieChart><Pie data={c.invoice_status} dataKey="value" nameKey="label" innerRadius={45} outerRadius={80} label>{c.invoice_status.map((x: any, i: number) => <Cell key={i} fill={({ Paid: "#1F7A63", "Partially Paid": "#d6a23a", Unpaid: "#9AA3A8", Overdue: "#b4533c" } as any)[x.label] || PAL[i]} />)}</Pie><Legend /><Tooltip /></PieChart></ResponsiveContainer>
+                </ChartCard>
+              </div>
+            </div>
+          )}
           <div className="grid md:grid-cols-2 gap-4">
             <ChartCard title="Monthly Lead Generation">
               <ResponsiveContainer><BarChart data={c.monthly_leads}><CartesianGrid strokeDasharray="3 3" stroke="#e3e7ea" /><XAxis dataKey="label" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="value" name="Leads" fill="#1F7A63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>

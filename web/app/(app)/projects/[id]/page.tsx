@@ -1,5 +1,5 @@
 "use client";
-import { Paperclip, Plus } from "lucide-react";
+import { FileText, Paperclip, Plus, RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModuleBoard, TaskBoard } from "@/components/boards";
@@ -45,18 +45,28 @@ export default function ProjectDetail() {
     try {
       const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id"]);
       const [m, a] = await Promise.all([
-        searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference"], 0, 50, "sequence, id"),
+        searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference", ...(me.accounting ? ["invoice_id", "invoice_state", "invoice_payment_state", "invoice_total", "invoice_residual", "invoice_due_date"] : [])], 0, 50, "sequence, id"),
         searchRead("otm.project.activity", [["project_id", "=", pid]], ["date", "user_id", "kind", "from_stage", "to_stage", "amount", "note"], 0, 100, "date desc, id desc"),
       ]);
       setP(rec); setMs(m.records); setAudit(a.records);
     } catch (e) { setErr(errMsg(e)); }
-  }, [pid]);
+  }, [pid, me.accounting]);
   useEffect(() => { load(); }, [load, tick]);
 
   async function run(fn: () => Promise<any>, ok?: string) {
     setErr(""); setMsg("");
     try { await fn(); if (ok) setMsg(ok); await load(); setTick((t) => t + 1); } catch (e) { setErr(errMsg(e)); }
   }
+  async function invoicePdf(m: any) {
+    setErr("");
+    try { const r = await callMethod("otm.payment.milestone", m.id, "get_invoice_pdf_base64"); downloadBase64(r.filename, r.data, "application/pdf"); } catch (e) { setErr(errMsg(e)); }
+  }
+  const invLabel = (m: any) => {
+    if (!m.invoice_id) return null;
+    const overdue = m.invoice_residual > 0 && m.invoice_due_date && m.invoice_due_date < new Date().toISOString().slice(0, 10);
+    const st = m.invoice_state === "draft" ? "draft" : overdue ? "overdue" : m.invoice_payment_state === "paid" || m.invoice_payment_state === "in_payment" ? "paid" : m.invoice_payment_state === "partial" ? "partial" : "pending";
+    return { st, label: st === "pending" ? "Not paid" : st === "draft" ? "Draft" : undefined };
+  };
   async function savePayment() {
     await run(async () => {
       const tx = await createRec("otm.payment.transaction", { milestone_id: pay.id, amount: payForm.amount, date: payForm.date, method: payForm.method, reference: payForm.reference || false, notes: payForm.notes || false });
@@ -127,10 +137,27 @@ export default function ProjectDetail() {
                 <div><div className="text-xs text-navy/60">Pending</div>{money(m.pending_amount, cur)}</div>
               </div>
               <Progress value={m.expected_amount ? (m.paid_amount / m.expected_amount) * 100 : 0} />
+              {me.accounting && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-soft/60 border border-emerald/30 px-3 py-2 text-sm">
+                  <FileText size={15} className="text-emerald" />
+                  {m.invoice_id ? (<>
+                    <span className="font-medium">{m2oName(m.invoice_id)}</span>
+                    <StatusBadge value={invLabel(m)!.st} label={invLabel(m)!.label} />
+                    <span className="text-navy/60">Total {money(m.invoice_total, cur)} - Due {money(m.invoice_residual, cur)}</span>
+                    <Button size="sm" variant="outline" className="ml-auto" onClick={() => invoicePdf(m)}>Invoice PDF</Button>
+                  </>) : (<>
+                    <span className="text-navy/70">Not invoiced yet</span>
+                    {canPay && <Button size="sm" className="ml-auto" onClick={() => run(() => callMethod("otm.payment.milestone", m.id, "action_create_invoice"), "Invoice created in Accounting.")}>Create Invoice</Button>}
+                  </>)}
+                </div>
+              )}
               {canPay && m.payment_status !== "paid" && <Button size="sm" onClick={() => { setPay(m); setPayForm({ amount: m.pending_amount, date: new Date().toISOString().slice(0, 10), method: "bank" }); }}><Plus size={14} /> Record Payment</Button>}
             </Card>
           ))}
-          <h3 className="font-semibold pt-2">Payment History</h3>
+          <div className="flex items-center justify-between pt-2">
+            <h3 className="font-semibold">Payment History</h3>
+            {me.accounting && canPay && <Button size="sm" variant="outline" onClick={() => run(async () => { for (const m of ms) if (m.invoice_id) await callMethod("otm.payment.milestone", m.id, "action_sync_accounting"); }, "Synced with Accounting.")}><RefreshCw size={14} /> Sync from Accounting</Button>}
+          </div>
           <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet."
             columns={[{ key: "date", label: "Date", type: "date" }, { key: "milestone_id", label: "Milestone", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
         </div>
@@ -174,6 +201,9 @@ export default function ProjectDetail() {
       <Modal open={!!pay} onClose={() => setPay(null)} title={`Record Payment - ${pay?.name || ""}`}>
         {pay && (
           <div className="space-y-3">
+            {me.accounting && (pay.invoice_id
+              ? <Alert tone="green">This payment is posted in Accounting and reconciled with invoice {m2oName(pay.invoice_id)}.</Alert>
+              : <Alert tone="amber">No invoice yet. Create the invoice first, otherwise this payment is NOT posted in Accounting.</Alert>)}
             <FieldGrid fields={payFields} values={payForm} onChange={(n, x) => setPayForm((s: any) => ({ ...s, [n]: x }))} />
             <div>
               <Label>Payment Proof (photo / PDF)</Label>

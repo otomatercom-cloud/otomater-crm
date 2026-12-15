@@ -47,7 +47,8 @@ class OtmApi(models.AbstractModel):
                   for g in ("admin", "sales_manager", "sales_exec", "project_manager", "developer", "accountant", "viewer")}
         return {"id": u.id, "name": u.name, "login": u.login, "company": u.company_id.name,
                 "currency": u.company_id.currency_id.symbol, "groups": groups,
-                "companies": [{"id": c.id, "name": c.name} for c in u.company_ids]}
+                "companies": [{"id": c.id, "name": c.name} for c in u.company_ids],
+                "accounting": "invoice_id" in self.env["otm.payment.milestone"]._fields}
 
     @api.model
     def api_search_read(self, model, domain=None, fields=None, offset=0, limit=40, order=None):

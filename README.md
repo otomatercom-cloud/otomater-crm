@@ -29,3 +29,8 @@ Payment-gated stages: each milestone's gate stage cannot be entered until it is 
 1. GitHub repo > Settings > Secrets and variables > Actions > **Variables** > add `CAP_SERVER_URL` = your HTTPS frontend URL (e.g. https://crm.otomater.com).
 2. Actions tab > "Build Android APK" > Run workflow > download artifact `otomater-crm-apk` (app-debug.apk) and install on the phone.
 Local build: `cd mobile && npm install && CAP_SERVER_URL=https://... npx cap sync android && cd android && ./gradlew assembleDebug`.
+
+## Accounting bridge (`otm_crm_accounting`)
+Depends on `account` (works with om_account_accountant). One invoice per payment milestone; payments recorded in CRM post to Accounting, payments registered in Accounting sync back (on reconcile + 30-min cron). Dashboard shows Invoiced / Received / Receivable / Overdue / Yet-to-invoice.
+Optional system params: `otm_crm_acc.bank_journal_id`, `otm_crm_acc.cash_journal_id`, `otm_crm_acc.auto_post` (`0` = leave invoices draft).
+Deploy: stop `elysians` -> copy both addons -> `-u otm_crm_project_management -i otm_crm_accounting` -> start `elysians` -> `cd web && npm install && npm run build && pm2 restart otm-crm --update-env`.

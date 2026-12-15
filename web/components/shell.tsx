@@ -6,7 +6,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { odoo } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
-export type Me = { id: number; name: string; login: string; company: string; currency: string; groups: Record<string, boolean>; companies: { id: number; name: string }[] };
+export type Me = { id: number; name: string; login: string; company: string; currency: string; groups: Record<string, boolean>; companies: { id: number; name: string }[]; accounting?: boolean };
 const MeCtx = createContext<Me | null>(null);
 export const useMe = () => useContext(MeCtx)!;
 

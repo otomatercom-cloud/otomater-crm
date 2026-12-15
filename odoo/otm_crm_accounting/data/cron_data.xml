@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_otm_acc_sync" model="ir.cron">
+        <field name="name">Otomater CRM: sync payments from Accounting</field>
+        <field name="model_id" ref="otm_crm_project_management.model_otm_payment_milestone"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync_accounting()</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+</odoo>
