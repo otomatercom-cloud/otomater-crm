@@ -53,9 +53,13 @@ export default function ProjectDetail() {
   }, [pid, me.accounting]);
   useEffect(() => { load(); }, [load, tick]);
 
+  const busy = useRef(false);
   async function run(fn: () => Promise<any>, ok?: string) {
+    if (busy.current) return;
+    busy.current = true;
     setErr(""); setMsg("");
-    try { await fn(); if (ok) setMsg(ok); await load(); setTick((t) => t + 1); } catch (e) { setErr(errMsg(e)); }
+    try { await fn(); if (ok) setMsg(ok); } catch (e) { setErr(errMsg(e)); }
+    finally { try { await load(); setTick((t) => t + 1); } catch { /* shown by load */ } busy.current = false; }
   }
   async function invoicePdf(m: any) {
     setErr("");
