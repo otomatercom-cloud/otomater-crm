@@ -34,3 +34,6 @@ Local build: `cd mobile && npm install && CAP_SERVER_URL=https://... npx cap syn
 Depends on `account` (works with om_account_accountant). One invoice per payment milestone; payments recorded in CRM post to Accounting, payments registered in Accounting sync back (on reconcile + 30-min cron). Dashboard shows Invoiced / Received / Receivable / Overdue / Yet-to-invoice.
 Optional system params: `otm_crm_acc.bank_journal_id`, `otm_crm_acc.cash_journal_id`, `otm_crm_acc.auto_post` (`0` = leave invoices draft).
 Deploy: stop `elysians` -> copy both addons -> `-u otm_crm_project_management -i otm_crm_accounting` -> start `elysians` -> `cd web && npm install && npm run build && pm2 restart otm-crm --update-env`.
+
+## Referral commission
+Lead -> "Referred By" (pick or quick-create a referrer) + commission type (percentage of quotation total, or flat amount) + value. When the lead becomes a project a commission record is created. Commission is earned in proportion to what the customer has paid (customer pays 50% -> 50% of the commission is payable). Finance records payouts (cannot exceed earned). Web: Referrals & Commission page (agent-wise total / earned / paid / payable). Backend menu: Referrals. Update with `-u otm_crm_project_management`.

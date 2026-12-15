@@ -47,6 +47,10 @@ class OtmLead(models.Model):
     partner_id = fields.Many2one("res.partner", string="Customer", copy=False, readonly=True)
     company_id = fields.Many2one("res.company", default=lambda s: s.env.company, index=True)
     confirmed_date = fields.Date(copy=False, readonly=True)
+    referrer_id = fields.Many2one("otm.referrer", string="Referred By", tracking=True)
+    commission_type = fields.Selection([("percent", "Percentage"), ("fixed", "Flat amount")], string="Commission Type",
+                                       default="percent")
+    commission_value = fields.Float(string="Commission Rate / Amount")
 
     # ------------------------------------------------------------------ helpers
     @api.model
@@ -126,6 +130,28 @@ class OtmLead(models.Model):
         return leads
 
     def write(self, vals):
+        res = self._write_core(vals)
+        if {"referrer_id", "commission_type", "commission_value"} & set(vals):
+            self.filtered("project_id")._sync_commission()
+        return res
+
+    def _sync_commission(self):
+        """Create / update the commission record once the lead has a project."""
+        Comm = self.env["otm.referral.commission"].sudo()
+        for lead in self:
+            comm = Comm.search([("project_id", "=", lead.project_id.id)], limit=1)
+            if not lead.referrer_id:
+                if comm and not comm.payout_ids:
+                    comm.unlink()
+                continue
+            vals = {"referrer_id": lead.referrer_id.id, "commission_type": lead.commission_type or "percent",
+                    "commission_value": lead.commission_value}
+            if comm:
+                comm.write(vals)
+            else:
+                Comm.create(dict(vals, lead_id=lead.id, project_id=lead.project_id.id))
+
+    def _write_core(self, vals):
         if "stage_id" in vals:
             new_stage = self.env["otm.pipeline.stage"].browse(vals["stage_id"])
             for rec in self:

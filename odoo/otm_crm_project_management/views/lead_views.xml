@@ -50,6 +50,9 @@
                         </group>
                         <group string="Sales">
                             <field name="source_id"/>
+                            <field name="referrer_id"/>
+                            <field name="commission_type" invisible="not referrer_id"/>
+                            <field name="commission_value" invisible="not referrer_id"/>
                             <field name="user_id"/>
                             <field name="lead_date"/>
                             <field name="quality" widget="radio" options="{'horizontal': true}"/>

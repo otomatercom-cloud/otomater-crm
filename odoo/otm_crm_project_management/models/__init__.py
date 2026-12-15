@@ -4,6 +4,7 @@ from . import lead
 from . import quotation
 from . import project
 from . import payment
+from . import referral
 from . import task
 from . import module
 from . import expense

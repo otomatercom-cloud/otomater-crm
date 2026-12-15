@@ -27,4 +27,8 @@
     <menuitem id="menu_otm_cfg_department" name="Departments" parent="menu_otm_config" action="action_otm_cfg_department" sequence="17"/>
     <menuitem id="menu_otm_cfg_terms_template" name="Quotation Terms" parent="menu_otm_config" action="action_otm_cfg_terms_template" sequence="18"/>
     <menuitem id="menu_otm_cfg_wa_template" name="WhatsApp Templates" parent="menu_otm_config" action="action_otm_cfg_wa_template" sequence="19"/>
+    <menuitem id="menu_otm_referral" name="Referrals" parent="menu_otm_root" sequence="95"/>
+    <menuitem id="menu_otm_referrers" name="Referrers" parent="menu_otm_referral" action="action_otm_referrer" sequence="10"/>
+    <menuitem id="menu_otm_commissions" name="Commissions" parent="menu_otm_referral" action="action_otm_commission" sequence="20"
+              groups="group_otm_admin,group_otm_accountant,group_otm_sales_manager"/>
 </odoo>

@@ -9,7 +9,7 @@ READ_MODELS = {
     "otm.payment.template", "otm.payment.template.line", "otm.payment.milestone", "otm.payment.transaction",
     "otm.lead.source", "otm.lost.reason", "otm.pipeline.stage", "otm.project.stage", "otm.product.category",
     "otm.expense.category", "otm.module.category", "otm.department", "otm.terms.template",
-    "otm.whatsapp.template", "res.partner", "res.users", "res.country", "mail.message",
+    "otm.whatsapp.template", "otm.referrer", "otm.referral.commission", "otm.referral.payout", "res.partner", "res.users", "res.country", "mail.message",
 }
 WRITE_MODELS = READ_MODELS - {"otm.project.activity", "res.partner", "res.users", "res.country", "mail.message"}
 CALLS = {
@@ -21,6 +21,7 @@ CALLS = {
     "otm.project.task": {"action_set_status"},
     "otm.project.module": {"action_set_status", "action_approve"},
     "otm.project.expense": {"action_submit", "action_approve", "action_reject", "action_mark_paid"},
+    "otm.referral.commission": {"action_add_payout"},
     "otm.dashboard": {"get_data", "get_my_work"},
     "otm.report": {"list_reports", "run", "export_xlsx", "export_pdf"},
 }

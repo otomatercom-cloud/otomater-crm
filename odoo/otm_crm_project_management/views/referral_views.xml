@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_referrer_list" model="ir.ui.view">
+        <field name="name">otm.referrer.list</field>
+        <field name="model">otm.referrer</field>
+        <field name="arch" type="xml"><list><field name="name"/><field name="phone"/><field name="lead_count"/>
+            <field name="commission_total" sum="Total"/><field name="earned_amount" sum="Earned"/>
+            <field name="paid_amount" sum="Paid"/><field name="payable_amount" sum="Payable"/></list></field>
+    </record>
+    <record id="view_otm_referrer_form" model="ir.ui.view">
+        <field name="name">otm.referrer.form</field>
+        <field name="model">otm.referrer</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><field name="name"/><field name="phone"/><field name="payout_details"/><field name="active"/></group>
+            <group><field name="commission_total"/><field name="earned_amount"/><field name="paid_amount"/><field name="payable_amount"/></group>
+            <field name="commission_ids" readonly="1"><list><field name="project_id"/><field name="commission_type"/>
+                <field name="commission_value"/><field name="total_commission"/><field name="earned_amount"/>
+                <field name="paid_amount"/><field name="payable_amount"/><field name="state" widget="badge"/></list></field>
+        </sheet></form></field>
+    </record>
+    <record id="action_otm_referrer" model="ir.actions.act_window">
+        <field name="name">Referrers</field><field name="res_model">otm.referrer</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="view_otm_commission_list" model="ir.ui.view">
+        <field name="name">otm.referral.commission.list</field>
+        <field name="model">otm.referral.commission</field>
+        <field name="arch" type="xml"><list decoration-success="state == 'paid'" decoration-warning="state in ('earned','partial')">
+            <field name="referrer_id"/><field name="project_id"/><field name="commission_type"/><field name="commission_value"/>
+            <field name="total_commission" sum="Total"/><field name="earned_amount" sum="Earned"/>
+            <field name="paid_amount" sum="Paid"/><field name="payable_amount" sum="Payable"/>
+            <field name="state" widget="badge"/><field name="currency_id" column_invisible="1"/></list></field>
+    </record>
+    <record id="view_otm_commission_form" model="ir.ui.view">
+        <field name="name">otm.referral.commission.form</field>
+        <field name="model">otm.referral.commission</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><group><field name="referrer_id"/><field name="lead_id"/><field name="project_id"/>
+                <field name="commission_type"/><field name="commission_value"/></group>
+            <group><field name="project_value"/><field name="amount_received"/><field name="total_commission"/>
+                <field name="earned_amount"/><field name="paid_amount"/><field name="payable_amount"/><field name="state"/></group></group>
+            <field name="payout_ids"><list editable="bottom"><field name="date"/><field name="amount" sum="Total"/>
+                <field name="method"/><field name="reference"/><field name="notes"/><field name="currency_id" column_invisible="1"/></list></field>
+        </sheet><chatter/></form></field>
+    </record>
+    <record id="action_otm_commission" model="ir.actions.act_window">
+        <field name="name">Commissions</field><field name="res_model">otm.referral.commission</field><field name="view_mode">list,form</field>
+    </record>
+</odoo>

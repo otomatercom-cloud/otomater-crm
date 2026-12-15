@@ -9,11 +9,11 @@ export type FieldDef = {
   name: string; label: string;
   type: "char" | "text" | "int" | "float" | "date" | "select" | "m2o" | "m2m" | "bool" | "email" | "tel";
   options?: [string, string][]; relation?: string; domain?: any[];
-  required?: boolean; readonly?: boolean; span?: 1 | 2; placeholder?: string;
+  required?: boolean; readonly?: boolean; span?: 1 | 2; placeholder?: string; quickCreate?: boolean;
 };
 
-export function M2OSelect({ relation, value, onChange, domain, disabled, placeholder }: {
-  relation: string; value: any; onChange: (v: any) => void; domain?: any[]; disabled?: boolean; placeholder?: string;
+export function M2OSelect({ relation, value, onChange, domain, disabled, placeholder, quickCreate }: {
+  relation: string; value: any; onChange: (v: any) => void; domain?: any[]; disabled?: boolean; placeholder?: string; quickCreate?: boolean;
 }) {
   const [opts, setOpts] = useState<[number, string][]>([]);
   const [q, setQ] = useState("");
@@ -36,11 +36,15 @@ export function M2OSelect({ relation, value, onChange, domain, disabled, placeho
       )}
       {open && (
         <ul className="absolute z-30 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-cool-light bg-white shadow-lg">
-          {opts.length === 0 && <li className="px-3 py-2 text-sm text-cool">No results</li>}
+          {opts.length === 0 && !quickCreate && <li className="px-3 py-2 text-sm text-cool">No results</li>}
           {opts.map(([id, name]) => (
             <li key={id}><button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-soft"
               onMouseDown={(e) => { e.preventDefault(); onChange([id, name]); setOpen(false); }}>{name}</button></li>
           ))}
+          {quickCreate && q.trim() && !opts.some(([, n]) => n.toLowerCase() === q.trim().toLowerCase()) && (
+            <li><button type="button" className="w-full text-left px-3 py-2 text-sm font-medium text-emerald hover:bg-soft"
+              onMouseDown={async (e) => { e.preventDefault(); try { const r = await createRec(relation, { name: q.trim() }); onChange([r.id, q.trim()]); setOpen(false); } catch { /* shown by caller on save */ } }}>+ Create &quot;{q.trim()}&quot;</button></li>
+          )}
         </ul>
       )}
     </div>
@@ -104,7 +108,7 @@ export function FieldInput({ f, value, onChange, disabled }: { f: FieldDef; valu
           {f.options?.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </Select>
       );
-    case "m2o": return <M2OSelect relation={f.relation!} domain={f.domain} disabled={ro} value={value} onChange={onChange} />;
+    case "m2o": return <M2OSelect relation={f.relation!} domain={f.domain} disabled={ro} value={value} onChange={onChange} quickCreate={f.quickCreate} />;
     case "m2m": return <M2MSelect relation={f.relation!} domain={f.domain} disabled={ro} value={value || []} onChange={onChange} />;
     default: return <Input disabled={ro} value={value || ""} placeholder={f.placeholder} onChange={(e) => onChange(e.target.value)} />;
   }

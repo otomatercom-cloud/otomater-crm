@@ -121,6 +121,11 @@ class OtmProject(models.Model):
             self.env["otm.project.activity"].sudo().create({
                 "project_id": p.id, "kind": "stage", "to_stage": p.stage_id.name,
                 "note": _("Project created from quotation %s", p.quotation_id.name)})
+            ld = p.lead_id.sudo()
+            if ld.referrer_id:
+                self.env["otm.referral.commission"].sudo().create({
+                    "referrer_id": ld.referrer_id.id, "lead_id": ld.id, "project_id": p.id,
+                    "commission_type": ld.commission_type or "percent", "commission_value": ld.commission_value})
         return projects
 
     # ------------------------------------------------------------- gating

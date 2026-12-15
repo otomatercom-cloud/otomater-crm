@@ -12,7 +12,7 @@ export default function NewLead() {
   const router = useRouter();
   const me = useMe();
   const fields = leadFields();
-  const [v, setV] = useState<any>({ user_id: [me.id, me.name], quality: "warm", lead_date: new Date().toISOString().slice(0, 10) });
+  const [v, setV] = useState<any>({ user_id: [me.id, me.name], quality: "warm", commission_type: "percent", lead_date: new Date().toISOString().slice(0, 10) });
   const [dups, setDups] = useState<any[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [err, setErr] = useState("");

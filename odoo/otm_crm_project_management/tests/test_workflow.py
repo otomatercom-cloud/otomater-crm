@@ -271,3 +271,49 @@ class TestOtmWorkflow(TransactionCase):
         work = self.env["otm.dashboard"].with_user(self.pm).get_my_work()
         self.assertEqual(set(work), {"followups", "tasks", "notifications"})
         self.assertTrue(self.env["otm.api"].with_user(self.pm).call("otm.dashboard", False, "get_my_work"))
+
+    def test_referral_commission(self):
+        ref = self.env["otm.referrer"].create({"name": "Agent One", "phone": "9111111111"})
+        lead, q = self._accepted_quotation(mobile="9000000077")
+        lead.write({"referrer_id": ref.id, "commission_type": "percent", "commission_value": 10})
+        q.action_submit()
+        q.action_send_whatsapp()
+        q.action_accept()
+        tpl = self.env["otm.payment.template"].search([], order="sequence", limit=1)
+        res = self.env["otm.quotation.convert.wizard"].api_convert({
+            "quotation_id": q.id, "project_name": "Ref Proj", "payment_template_id": tpl.id,
+            "manager_id": self.pm.id, "developer_ids": [(6, 0, [self.dev.id])]})
+        project = self.env["otm.project"].browse(res["id"])
+        comm = self.env["otm.referral.commission"].search([("project_id", "=", project.id)])
+        self.assertEqual(len(comm), 1)
+        self.assertAlmostEqual(comm.total_commission, project.project_value * 0.10, 2)
+        self.assertEqual(comm.earned_amount, 0.0)
+        self.assertEqual(comm.state, "pending")
+        # customer pays the first milestone -> proportional commission is earned
+        m = project.milestone_ids.sorted("sequence")[0]
+        self.env["otm.payment.transaction"].create({"milestone_id": m.id, "amount": m.expected_amount})
+        comm.invalidate_recordset()
+        self.assertAlmostEqual(comm.earned_amount, comm.total_commission * m.expected_amount / project.project_value, 2)
+        self.assertGreater(comm.payable_amount, 0)
+        # cannot pay out more than earned
+        with self.assertRaises(ValidationError):
+            comm.action_add_payout(comm.earned_amount + 1)
+        comm.action_add_payout(comm.earned_amount)
+        self.assertEqual(comm.payable_amount, 0.0)
+        self.assertAlmostEqual(ref.paid_amount, comm.earned_amount, 2)
+        self.assertEqual(ref.lead_count, 1)
+        # accountant can pay, sales exec cannot see commissions
+        with self.assertRaises(AccessError):
+            self.env["otm.referral.commission"].with_user(self.sales).search([])
+        # switching to a flat rate on the lead updates the commission
+        lead.write({"commission_type": "fixed", "commission_value": 5000})
+        self.assertEqual(comm.total_commission, 5000.0)
+        # the whole payment unlocks the whole commission
+        for ms in project.milestone_ids:
+            if ms.pending_amount:
+                self.env["otm.payment.transaction"].create({"milestone_id": ms.id, "amount": ms.pending_amount})
+        comm.invalidate_recordset()
+        self.assertEqual(comm.earned_amount, 5000.0)
+        # gateway exposes the new models to finance users
+        api = self.env["otm.api"].with_user(self.acc)
+        self.assertTrue(api.api_search_read("otm.referrer", [], ["name", "payable_amount"]))
