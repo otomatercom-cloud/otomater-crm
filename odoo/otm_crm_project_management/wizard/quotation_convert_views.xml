@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_quotation_convert_wizard" model="ir.ui.view">
+        <field name="name">otm.quotation.convert.wizard.form</field>
+        <field name="model">otm.quotation.convert.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Create Project">
+                <group>
+                    <group>
+                        <field name="quotation_id" readonly="1"/>
+                        <field name="project_name"/>
+                        <field name="payment_template_id"/>
+                        <field name="first_due_date"/>
+                        <field name="priority"/>
+                    </group>
+                    <group>
+                        <field name="manager_id"/>
+                        <field name="developer_ids" widget="many2many_tags"/>
+                        <field name="start_date"/>
+                        <field name="expected_end_date"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_convert" string="Create Project" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

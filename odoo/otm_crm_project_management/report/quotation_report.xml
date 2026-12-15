@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_quotation" model="ir.actions.report">
+        <field name="name">Quotation</field>
+        <field name="model">otm.quotation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">otm_crm_project_management.report_quotation_document</field>
+        <field name="report_file">otm_crm_project_management.report_quotation_document</field>
+        <field name="print_report_name">'Quotation - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_otm_quotation"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_quotation_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size:12px;color:#081C2D;">
+                        <h2 style="color:#1F7A63;">Quotation <span t-field="o.name"/></h2>
+                        <table style="width:100%;margin-bottom:12px;">
+                            <tr>
+                                <td style="width:50%;vertical-align:top;">
+                                    <strong>Customer</strong><br/>
+                                    <span t-field="o.customer_company"/><br/>
+                                    <span t-field="o.customer_name"/><br/>
+                                    <span t-field="o.customer_mobile"/> <span t-field="o.customer_email"/>
+                                </td>
+                                <td style="width:50%;vertical-align:top;text-align:right;">
+                                    Date: <span t-field="o.quote_date"/><br/>
+                                    Valid until: <span t-field="o.validity_date"/><br/>
+                                    Salesperson: <span t-field="o.user_id"/>
+                                </td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm" style="width:100%;border-collapse:collapse;">
+                            <thead>
+                                <tr style="background:#081C2D;color:#fff;">
+                                    <th>#</th><th>Product / Service</th><th>Scope</th>
+                                    <th style="text-align:right;">Qty</th><th style="text-align:right;">Unit Price</th>
+                                    <th style="text-align:right;">Disc %</th><th style="text-align:right;">Tax %</th>
+                                    <th style="text-align:right;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.line_ids" t-as="l">
+                                    <tr>
+                                        <td><t t-esc="l_index + 1"/></td>
+                                        <td><strong t-field="l.product_id.name"/><br/><span t-field="l.description"/></td>
+                                        <td><span t-field="l.scope"/></td>
+                                        <td style="text-align:right;"><span t-field="l.quantity"/></td>
+                                        <td style="text-align:right;"><span t-field="l.unit_price"/></td>
+                                        <td style="text-align:right;"><span t-field="l.discount"/></td>
+                                        <td style="text-align:right;"><span t-field="l.tax_pct"/></td>
+                                        <td style="text-align:right;"><span t-field="l.total"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <table style="width:40%;margin-left:60%;">
+                            <tr><td>Subtotal</td><td style="text-align:right;"><span t-field="o.subtotal"/></td></tr>
+                            <tr><td>Discount</td><td style="text-align:right;"><span t-field="o.discount_total"/></td></tr>
+                            <tr><td>Tax</td><td style="text-align:right;"><span t-field="o.tax_total"/></td></tr>
+                            <tr style="font-weight:bold;border-top:2px solid #1F7A63;"><td>Grand Total</td><td style="text-align:right;"><span t-field="o.total"/></td></tr>
+                        </table>
+                        <div t-if="o.scope_summary"><h5>Scope of Work</h5><p t-field="o.scope_summary"/></div>
+                        <h5>Payment Terms</h5><p t-field="o.payment_terms"/>
+                        <h5>Terms and Conditions</h5><div t-field="o.terms"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

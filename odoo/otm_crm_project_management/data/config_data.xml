@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="stage_lead_new" model="otm.pipeline.stage"><field name="name">New</field><field name="code">new</field><field name="sequence">10</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_contacted" model="otm.pipeline.stage"><field name="name">Contacted</field><field name="code">contacted</field><field name="sequence">20</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_requirement" model="otm.pipeline.stage"><field name="name">Requirement Discussion</field><field name="code">requirement</field><field name="sequence">30</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_qualified" model="otm.pipeline.stage"><field name="name">Qualified</field><field name="code">qualified</field><field name="sequence">40</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_quote_prep" model="otm.pipeline.stage"><field name="name">Quotation Preparation</field><field name="code">quote_prep</field><field name="sequence">50</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_quote_sent" model="otm.pipeline.stage"><field name="name">Quotation Sent</field><field name="code">quote_sent</field><field name="sequence">60</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_negotiation" model="otm.pipeline.stage"><field name="name">Negotiation</field><field name="code">negotiation</field><field name="sequence">70</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_confirmed" model="otm.pipeline.stage"><field name="name">Confirmed</field><field name="code">confirmed</field><field name="sequence">80</field><field name="fold" eval="False"/></record>
+    <record id="stage_lead_lost" model="otm.pipeline.stage"><field name="name">Lost</field><field name="code">lost</field><field name="sequence">90</field><field name="fold" eval="True"/></record>
+    <record id="stage_project_awaiting_advance" model="otm.project.stage"><field name="name">Awaiting Advance Payment</field><field name="code">awaiting_advance</field><field name="sequence">10</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_initiated" model="otm.project.stage"><field name="name">Project Initiated</field><field name="code">initiated</field><field name="sequence">20</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_requirement" model="otm.project.stage"><field name="name">Requirement Analysis</field><field name="code">requirement</field><field name="sequence">30</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_development" model="otm.project.stage"><field name="name">Development</field><field name="code">development</field><field name="sequence">40</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_testing" model="otm.project.stage"><field name="name">Internal Testing</field><field name="code">testing</field><field name="sequence">50</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_dev_done" model="otm.project.stage"><field name="name">Development Completed</field><field name="code">dev_done</field><field name="sequence">60</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_awaiting_second" model="otm.project.stage"><field name="name">Awaiting Second Payment</field><field name="code">awaiting_second</field><field name="sequence">70</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_implementation" model="otm.project.stage"><field name="name">Implementation</field><field name="code">implementation</field><field name="sequence">80</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_final_testing" model="otm.project.stage"><field name="name">Final Testing</field><field name="code">final_testing</field><field name="sequence">90</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_completed" model="otm.project.stage"><field name="name">Completed</field><field name="code">completed</field><field name="sequence">100</field><field name="fold" eval="True"/></record>
+    <record id="stage_project_on_hold" model="otm.project.stage"><field name="name">On Hold</field><field name="code">on_hold</field><field name="sequence">110</field><field name="fold" eval="False"/></record>
+    <record id="stage_project_cancelled" model="otm.project.stage"><field name="name">Cancelled</field><field name="code">cancelled</field><field name="sequence">120</field><field name="fold" eval="True"/></record>
+    <record id="source_0" model="otm.lead.source"><field name="name">Website</field><field name="sequence">10</field></record>
+    <record id="source_1" model="otm.lead.source"><field name="name">Walk-in</field><field name="sequence">20</field></record>
+    <record id="source_2" model="otm.lead.source"><field name="name">Referral</field><field name="sequence">30</field></record>
+    <record id="source_3" model="otm.lead.source"><field name="name">Social Media</field><field name="sequence">40</field></record>
+    <record id="source_4" model="otm.lead.source"><field name="name">Cold Call</field><field name="sequence">50</field></record>
+    <record id="source_5" model="otm.lead.source"><field name="name">Meta Ads</field><field name="sequence">60</field></record>
+    <record id="source_6" model="otm.lead.source"><field name="name">Google Ads</field><field name="sequence">70</field></record>
+    <record id="source_7" model="otm.lead.source"><field name="name">Exhibition</field><field name="sequence">80</field></record>
+    <record id="lost_reason_0" model="otm.lost.reason"><field name="name">Price too high</field><field name="sequence">10</field></record>
+    <record id="lost_reason_1" model="otm.lost.reason"><field name="name">Chose a competitor</field><field name="sequence">20</field></record>
+    <record id="lost_reason_2" model="otm.lost.reason"><field name="name">No response</field><field name="sequence">30</field></record>
+    <record id="lost_reason_3" model="otm.lost.reason"><field name="name">Requirement dropped</field><field name="sequence">40</field></record>
+    <record id="lost_reason_4" model="otm.lost.reason"><field name="name">Budget not approved</field><field name="sequence">50</field></record>
+    <record id="lost_reason_5" model="otm.lost.reason"><field name="name">Not a fit</field><field name="sequence">60</field></record>
+    <record id="lost_reason_6" model="otm.lost.reason"><field name="name">Other</field><field name="sequence">70</field></record>
+    <record id="pcat_0" model="otm.product.category"><field name="name">Software Product</field></record>
+    <record id="pcat_1" model="otm.product.category"><field name="name">Custom Development</field></record>
+    <record id="pcat_2" model="otm.product.category"><field name="name">Digital</field></record>
+    <record id="pcat_3" model="otm.product.category"><field name="name">Support</field></record>
+    <record id="product_crm" model="otm.product"><field name="name">CRM</field><field name="code">CRM</field><field name="category_id" ref="pcat_0"/><field name="default_price">0</field></record>
+    <record id="product_hrms" model="otm.product"><field name="name">HRMS</field><field name="code">HRMS</field><field name="category_id" ref="pcat_0"/><field name="default_price">0</field></record>
+    <record id="product_erp" model="otm.product"><field name="name">ERP</field><field name="code">ERP</field><field name="category_id" ref="pcat_0"/><field name="default_price">0</field></record>
+    <record id="product_csd" model="otm.product"><field name="name">Custom Software Development</field><field name="code">CSD</field><field name="category_id" ref="pcat_1"/><field name="default_price">0</field></record>
+    <record id="product_web" model="otm.product"><field name="name">Website Development</field><field name="code">WEB</field><field name="category_id" ref="pcat_2"/><field name="default_price">0</field></record>
+    <record id="product_mob" model="otm.product"><field name="name">Mobile Application</field><field name="code">MOB</field><field name="category_id" ref="pcat_1"/><field name="default_price">0</field></record>
+    <record id="product_oth" model="otm.product"><field name="name">Other Custom Services</field><field name="code">OTH</field><field name="category_id" ref="pcat_3"/><field name="default_price">0</field></record>
+    <record id="expcat_0" model="otm.expense.category"><field name="name">Third-party API</field></record>
+    <record id="expcat_1" model="otm.expense.category"><field name="name">Domain Registration</field></record>
+    <record id="expcat_2" model="otm.expense.category"><field name="name">Hosting / Cloud Server</field></record>
+    <record id="expcat_3" model="otm.expense.category"><field name="name">SMS Gateway</field></record>
+    <record id="expcat_4" model="otm.expense.category"><field name="name">WhatsApp API</field></record>
+    <record id="expcat_5" model="otm.expense.category"><field name="name">External Software License</field></record>
+    <record id="expcat_6" model="otm.expense.category"><field name="name">Freelance Developer</field></record>
+    <record id="expcat_7" model="otm.expense.category"><field name="name">UI/UX Designer</field></record>
+    <record id="expcat_8" model="otm.expense.category"><field name="name">External Development Service</field></record>
+    <record id="modcat_0" model="otm.module.category"><field name="name">Frontend</field></record>
+    <record id="modcat_1" model="otm.module.category"><field name="name">Backend</field></record>
+    <record id="modcat_2" model="otm.module.category"><field name="name">Integration</field></record>
+    <record id="modcat_3" model="otm.module.category"><field name="name">Reporting</field></record>
+    <record id="modcat_4" model="otm.module.category"><field name="name">Security</field></record>
+    <record id="modcat_5" model="otm.module.category"><field name="name">Administration</field></record>
+    <record id="dept_0" model="otm.department"><field name="name">Development</field></record>
+    <record id="dept_1" model="otm.department"><field name="name">Design</field></record>
+    <record id="dept_2" model="otm.department"><field name="name">QA / Testing</field></record>
+    <record id="dept_3" model="otm.department"><field name="name">DevOps</field></record>
+    <record id="dept_4" model="otm.department"><field name="name">Support</field></record>
+    <record id="paytpl_1" model="otm.payment.template"><field name="name">Option A - 50 / 30 / 20</field><field name="sequence">1</field>
+        <field name="line_ids" eval="[
+            (0, 0, {'name': 'Advance', 'percentage': 50, 'kind': 'advance', 'gate_stage': 'development', 'sequence': 10, 'due_days': 0}),
+            (0, 0, {'name': 'Development Completion', 'percentage': 30, 'kind': 'dev_complete', 'gate_stage': 'implementation', 'sequence': 20, 'due_days': 30}),
+            (0, 0, {'name': 'Before Implementation', 'percentage': 20, 'kind': 'pre_impl', 'gate_stage': 'implementation', 'sequence': 30, 'due_days': 45}),
+        ]"/></record>
+    <record id="paytpl_2" model="otm.payment.template"><field name="name">Option B - 60 / 30 / 10</field><field name="sequence">2</field>
+        <field name="line_ids" eval="[
+            (0, 0, {'name': 'Advance', 'percentage': 60, 'kind': 'advance', 'gate_stage': 'development', 'sequence': 10, 'due_days': 0}),
+            (0, 0, {'name': 'Development Completion', 'percentage': 30, 'kind': 'dev_complete', 'gate_stage': 'implementation', 'sequence': 20, 'due_days': 30}),
+            (0, 0, {'name': 'Before Implementation', 'percentage': 10, 'kind': 'pre_impl', 'gate_stage': 'implementation', 'sequence': 30, 'due_days': 45}),
+        ]"/></record>
+    <record id="terms_default" model="otm.terms.template"><field name="name">Standard Terms</field><field name="is_default" eval="True"/>
+        <field name="body"><![CDATA[<ol><li>Prices are exclusive of applicable taxes unless stated otherwise.</li><li>Work starts after receipt of the advance payment.</li><li>Scope changes are quoted separately.</li><li>Third-party services (hosting, APIs, SMS, WhatsApp) are billed at actuals unless included.</li></ol>]]></field></record>
+    <record id="wa_template_quotation" model="otm.whatsapp.template"><field name="name">Quotation Share</field><field name="wa_template_name">quotation_share</field><field name="language">en</field>
+        <field name="body_preview">Hello {customer}, please find quotation {quotation} for {amount}. - Otomater</field></record>
+</odoo>

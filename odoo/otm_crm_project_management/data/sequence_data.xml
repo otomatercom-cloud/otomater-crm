@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_otm_lead" model="ir.sequence">
+        <field name="name">OTM Lead</field>
+        <field name="code">otm.lead</field>
+        <field name="prefix">LD/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_otm_quotation" model="ir.sequence">
+        <field name="name">OTM Quotation</field>
+        <field name="code">otm.quotation</field>
+        <field name="prefix">QT/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_otm_project" model="ir.sequence">
+        <field name="name">OTM Project</field>
+        <field name="code">otm.project</field>
+        <field name="prefix">PRJ/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_otm_task" model="ir.sequence">
+        <field name="name">OTM Project Task</field>
+        <field name="code">otm.project.task</field>
+        <field name="prefix">TSK-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

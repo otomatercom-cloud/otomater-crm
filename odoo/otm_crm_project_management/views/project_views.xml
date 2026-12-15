@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_project_list" model="ir.ui.view">
+        <field name="name">otm.project.list</field>
+        <field name="model">otm.project</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="manager_id"/>
+                <field name="stage_id"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="project_value" sum="Value"/>
+                <field name="amount_received" sum="Received"/>
+                <field name="amount_pending" sum="Pending"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_otm_project_form" model="ir.ui.view">
+        <field name="name">otm.project.form</field>
+        <field name="model">otm.project</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_override_wizard" string="Override Stage" type="object"
+                            groups="otm_crm_project_management.group_otm_project_manager"/>
+                    <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_tasks" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="task_count" widget="statinfo" string="Tasks"/>
+                        </button>
+                        <button name="action_view_modules" type="object" class="oe_stat_button" icon="fa-cubes">
+                            <field name="module_count" widget="statinfo" string="Modules"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="reference"/></h1><h2><field name="name"/></h2></div>
+                    <group>
+                        <group string="Project">
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="quotation_id"/>
+                            <field name="product_ids" widget="many2many_tags"/>
+                            <field name="payment_template_id"/>
+                            <field name="stage_code" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Team &amp; Schedule">
+                            <field name="manager_id"/>
+                            <field name="developer_ids" widget="many2many_tags"/>
+                            <field name="start_date"/>
+                            <field name="expected_end_date"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Payments">
+                            <field name="project_value"/>
+                            <field name="amount_received"/>
+                            <field name="amount_pending"/>
+                        </group>
+                        <group string="Profitability">
+                            <field name="external_expense_total"/>
+                            <field name="internal_cost"/>
+                            <field name="estimated_profit"/>
+                            <field name="actual_profit"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payment Milestones" name="page_milestones">
+                            <field name="milestone_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="percentage"/>
+                                    <field name="expected_amount"/>
+                                    <field name="paid_amount"/>
+                                    <field name="pending_amount"/>
+                                    <field name="due_date"/>
+                                    <field name="payment_status" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="External Purchases" name="page_expenses">
+                            <field name="expense_ids">
+                                <list>
+                                    <field name="purchase_date"/>
+                                    <field name="category_id"/>
+                                    <field name="name"/>
+                                    <field name="vendor_id"/>
+                                    <field name="total_amount"/>
+                                    <field name="approval_status" widget="badge"/>
+                                    <field name="payment_status"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Audit Trail" name="page_audit">
+                            <field name="activity_log_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="user_id"/>
+                                    <field name="kind"/>
+                                    <field name="from_stage"/>
+                                    <field name="to_stage"/>
+                                    <field name="amount"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_otm_project_kanban" model="ir.ui.view">
+        <field name="name">otm.project.kanban</field>
+        <field name="model">otm.project</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" group_create="0" quick_create="0">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div class="text-muted"><field name="partner_id"/></div>
+                        <field name="progress" widget="progressbar"/>
+                        <footer>
+                            <field name="priority" widget="priority"/>
+                            <field name="manager_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_otm_project_search" model="ir.ui.view">
+        <field name="name">otm.project.search</field>
+        <field name="model">otm.project</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter name="mine" string="My Projects" domain="[('manager_id', '=', uid)]"/>
+                <separator/>
+                <group>
+                    <filter name="group_stage" string="Status" context="{'group_by': 'stage_id'}"/>
+                    <filter name="group_manager" string="Manager" context="{'group_by': 'manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_otm_project" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="res_model">otm.project</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+</odoo>

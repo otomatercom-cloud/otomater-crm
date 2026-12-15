@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_otm_crm_pm" model="res.groups.privilege">
+        <field name="name">Otomater CRM &amp; Projects</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+
+    <record id="group_otm_viewer" model="res.groups">
+        <field name="name">Management Viewer</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_otm_sales_exec" model="res.groups">
+        <field name="name">Sales Executive</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_otm_sales_manager" model="res.groups">
+        <field name="name">Sales Manager</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('group_otm_sales_exec'))]"/>
+    </record>
+    <record id="group_otm_developer" model="res.groups">
+        <field name="name">Developer</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_otm_project_manager" model="res.groups">
+        <field name="name">Project Manager</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('group_otm_developer'))]"/>
+    </record>
+    <record id="group_otm_accountant" model="res.groups">
+        <field name="name">Accountant</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_otm_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('group_otm_sales_manager')), (4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer'))]"/>
+    </record>
+
+    <!-- Multi-company -->
+    <record id="rule_otm_lead_company" model="ir.rule">
+        <field name="name">OTM Lead: multi-company</field>
+        <field name="model_id" ref="model_otm_lead"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_otm_quotation_company" model="ir.rule">
+        <field name="name">OTM Quotation: multi-company</field>
+        <field name="model_id" ref="model_otm_quotation"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_otm_project_company" model="ir.rule">
+        <field name="name">OTM Project: multi-company</field>
+        <field name="model_id" ref="model_otm_project"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_otm_product_company" model="ir.rule">
+        <field name="name">OTM Product: multi-company</field>
+        <field name="model_id" ref="model_otm_product"/>
+        <field name="global" eval="True"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Sales executive: only own leads / quotations. Higher roles get an all-records rule (rules of several groups are OR-ed). -->
+    <record id="rule_otm_lead_exec" model="ir.rule">
+        <field name="name">OTM Lead: sales executive own records</field>
+        <field name="model_id" ref="model_otm_lead"/>
+        <field name="groups" eval="[(4, ref('group_otm_sales_exec'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_lead_all" model="ir.rule">
+        <field name="name">OTM Lead: managers see all</field>
+        <field name="model_id" ref="model_otm_lead"/>
+        <field name="groups" eval="[(4, ref('group_otm_sales_manager')), (4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_quotation_exec" model="ir.rule">
+        <field name="name">OTM Quotation: sales executive own records</field>
+        <field name="model_id" ref="model_otm_quotation"/>
+        <field name="groups" eval="[(4, ref('group_otm_sales_exec'))]"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('lead_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_quotation_all" model="ir.rule">
+        <field name="name">OTM Quotation: managers see all</field>
+        <field name="model_id" ref="model_otm_quotation"/>
+        <field name="groups" eval="[(4, ref('group_otm_sales_manager')), (4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <!-- Developers: only projects they manage or belong to -->
+    <record id="rule_otm_project_dev" model="ir.rule">
+        <field name="name">OTM Project: developer own projects</field>
+        <field name="model_id" ref="model_otm_project"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', ('developer_ids', 'in', user.id), ('manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_project_all" model="ir.rule">
+        <field name="name">OTM Project: managers see all</field>
+        <field name="model_id" ref="model_otm_project"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_task_dev" model="ir.rule">
+        <field name="name">OTM Task: developer own projects</field>
+        <field name="model_id" ref="model_otm_project_task"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', '|', ('user_id', '=', user.id), ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_task_all" model="ir.rule">
+        <field name="name">OTM Task: managers see all</field>
+        <field name="model_id" ref="model_otm_project_task"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_module_dev" model="ir.rule">
+        <field name="name">OTM Module: developer own projects</field>
+        <field name="model_id" ref="model_otm_project_module"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_module_all" model="ir.rule">
+        <field name="name">OTM Module: managers see all</field>
+        <field name="model_id" ref="model_otm_project_module"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_activity_dev" model="ir.rule">
+        <field name="name">OTM activity: developer own projects</field>
+        <field name="model_id" ref="model_otm_project_activity"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_activity_all" model="ir.rule">
+        <field name="name">OTM activity: managers see all</field>
+        <field name="model_id" ref="model_otm_project_activity"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_milestone_dev" model="ir.rule">
+        <field name="name">OTM milestone: developer own projects</field>
+        <field name="model_id" ref="model_otm_payment_milestone"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_milestone_all" model="ir.rule">
+        <field name="name">OTM milestone: managers see all</field>
+        <field name="model_id" ref="model_otm_payment_milestone"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

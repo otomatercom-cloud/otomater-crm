@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_module_list" model="ir.ui.view">
+        <field name="name">otm.project.module.list</field>
+        <field name="model">otm.project.module</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="project_id"/>
+                <field name="name"/>
+                <field name="developer_id"/>
+                <field name="status" widget="badge"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="testing_status"/>
+                <field name="approval_status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_otm_module_form" model="ir.ui.view">
+        <field name="name">otm.project.module.form</field>
+        <field name="model">otm.project.module</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary"
+                            invisible="status != 'completed'"
+                            groups="otm_crm_project_management.group_otm_project_manager"/>
+                    <field name="status" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="project_id"/>
+                            <field name="category_id"/>
+                            <field name="developer_id"/>
+                            <field name="description"/>
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="expected_end_date"/>
+                            <field name="actual_end_date"/>
+                            <field name="manual_progress"/>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="estimated_hours"/>
+                            <field name="actual_hours"/>
+                            <field name="testing_status"/>
+                            <field name="approval_status"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_otm_module_kanban" model="ir.ui.view">
+        <field name="name">otm.project.module.kanban</field>
+        <field name="model">otm.project.module</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="status" group_create="0" quick_create="0">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div class="text-muted"><field name="project_id"/></div>
+                        <field name="progress" widget="progressbar"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="action_otm_module" model="ir.actions.act_window">
+        <field name="name">Project Modules</field>
+        <field name="res_model">otm.project.module</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+</odoo>

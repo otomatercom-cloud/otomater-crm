@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_quotation" model="mail.template">
+        <field name="name">OTM: Quotation</field>
+        <field name="model_id" ref="model_otm_quotation"/>
+        <field name="subject">Quotation {{ object.name }} from {{ object.company_id.name }}</field>
+        <field name="email_to">{{ object.customer_email }}</field>
+        <field name="body_html" type="html"><div style="font-family:Arial,sans-serif;color:#081C2D;">
+            <p>Dear <t t-out="object.customer_name or ''"/>,</p>
+            <p>Please find attached our quotation <strong t-out="object.name"/> for a total of
+               <strong t-out="format_amount(object.total, object.currency_id)"/>, valid until
+               <t t-out="object.validity_date"/>.</p>
+            <p>Kindly reply to confirm acceptance, or contact us for any clarification.</p>
+            <p>Regards,<br/><t t-out="object.user_id.name"/><br/><t t-out="object.company_id.name"/></p>
+        </div></field>
+        <field name="report_template_ids" eval="[(4, ref('otm_crm_project_management.action_report_quotation'))]"/>
+        <field name="auto_delete" eval="False"/>
+    </record>
+</odoo>

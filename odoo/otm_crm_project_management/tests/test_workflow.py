@@ -1,0 +1,267 @@
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.service.model import call_kw
+from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
+
+G = "otm_crm_project_management.group_otm_"
+
+
+@tagged("post_install", "-at_install", "otm_crm")
+class TestOtmWorkflow(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Lead = cls.env["otm.lead"]
+        cls.prod = cls.env["otm.product"].search([], limit=3)
+        cls.stage = lambda self, c: self.env["otm.pipeline.stage"].search([("code", "=", c)], limit=1)
+
+        def mkuser(login, grp):
+            return cls.env["res.users"].with_context(no_reset_password=True).create({
+                "name": login, "login": login, "group_ids": [(4, cls.env.ref(G + grp).id)]})
+        cls.sales = mkuser("t_sales", "sales_exec")
+        cls.pm = mkuser("t_pm", "project_manager")
+        cls.dev = mkuser("t_dev", "developer")
+        cls.acc = mkuser("t_acc", "accountant")
+
+    def _lead(self, mobile="+91 98765 43210", **kw):
+        vals = {"contact_name": "Rahul", "mobile": mobile, "company_name": "Acme", "email": "r@acme.test",
+                "product_ids": [(6, 0, self.prod.ids)]}
+        vals.update(kw)
+        return self.Lead.create(vals)
+
+    def _accepted_quotation(self, mobile="9000000001"):
+        lead = self._lead(mobile=mobile)
+        lead.action_set_stage("quote_prep")
+        q = lead.action_new_quotation()
+        q = self.env["otm.quotation"].browse(q["res_id"])
+        for l in q.line_ids:
+            l.write({"unit_price": 1000.0, "tax_pct": 0.0, "quantity": 1})
+        self.assertEqual(q.total, 1000.0 * len(q.line_ids))
+        return lead, q
+
+    def _project(self, template_code=1, mobile="9000000001"):
+        lead, q = self._accepted_quotation(mobile)
+        q.action_submit()
+        q.action_send_whatsapp()
+        self.assertEqual(lead.stage_code, "quote_sent")
+        self.assertNotEqual(lead.stage_code, "confirmed", "sending must not confirm")
+        q.action_accept()
+        self.assertEqual(lead.stage_code, "confirmed")
+        tpl = self.env["otm.payment.template"].search([], order="sequence", limit=2)[template_code - 1]
+        res = self.env["otm.quotation.convert.wizard"].api_convert({
+            "quotation_id": q.id, "project_name": "Acme CRM", "payment_template_id": tpl.id,
+            "manager_id": self.pm.id, "developer_ids": [(6, 0, [self.dev.id])]})
+        return lead, q, self.env["otm.project"].browse(res["id"])
+
+    # ---------------------------------------------------------------- leads
+    def test_lead_duplicates_and_validation(self):
+        l1 = self._lead()
+        self.assertTrue(l1.name.startswith("LD/"))
+        self.assertEqual(len(self.Lead.find_duplicates("098765 43210")), 1)
+        with self.assertRaisesRegex(ValidationError, "DUPLICATE_MOBILE"):
+            self._lead(contact_name="Other")
+        l2 = self.Lead.with_context(otm_confirm_duplicate=True).create(
+            {"contact_name": "Other", "mobile": "+91 98765 43210"})
+        self.assertTrue(l2)
+        with self.assertRaises(ValidationError):
+            self.Lead.create({"contact_name": "x", "mobile": "12ab"})
+
+    def test_lost_needs_reason_and_quality_separate(self):
+        lead = self._lead(mobile="9000000002")
+        lead.action_set_quality("hot")
+        self.assertEqual(lead.stage_code, "new")
+        with self.assertRaises(UserError):
+            lead.action_mark_lost(False)
+        with self.assertRaises(ValidationError):
+            lead.write({"stage_id": self.stage("lost").id})
+        lead.action_mark_lost(self.env["otm.lost.reason"].search([], limit=1).id)
+        self.assertEqual(lead.stage_code, "lost")
+        with self.assertRaises(UserError):
+            lead.action_new_quotation()
+
+    def test_cannot_confirm_without_acceptance_or_quote_too_early(self):
+        lead = self._lead(mobile="9000000003")
+        with self.assertRaises(UserError):
+            lead.write({"stage_id": self.stage("confirmed").id})
+        with self.assertRaises(UserError):
+            lead.action_new_quotation()
+
+    def test_sales_exec_sees_only_own_leads(self):
+        mine = self.Lead.with_user(self.sales).create({"contact_name": "M", "mobile": "9111111111"})
+        self._lead(mobile="9222222222", user_id=self.pm.id)
+        visible = self.Lead.with_user(self.sales).search([])
+        self.assertIn(mine, visible)
+        self.assertNotIn("9222222222", visible.mapped("mobile"))
+
+    # ----------------------------------------------------------- templates
+    def test_payment_template_must_total_100(self):
+        with self.assertRaises(ValidationError):
+            self.env["otm.payment.template"].create({"name": "bad", "line_ids": [
+                (0, 0, {"name": "a", "percentage": 60}), (0, 0, {"name": "b", "percentage": 30})]})
+        ok = self.env["otm.payment.template"].create({"name": "ok", "line_ids": [
+            (0, 0, {"name": "a", "percentage": 70}), (0, 0, {"name": "b", "percentage": 30})]})
+        self.assertEqual(ok.total_percent, 100.0)
+
+    # ------------------------------------------------------ full lifecycle
+    def test_full_lifecycle_and_gating(self):
+        lead, q, p = self._project(1)
+        total = q.total
+        self.assertEqual(p.project_value, total)
+        self.assertEqual(p.stage_code, "awaiting_advance")
+        ms = p.milestone_ids.sorted("sequence")
+        self.assertEqual([m.percentage for m in ms], [50, 30, 20])
+        self.assertAlmostEqual(sum(ms.mapped("expected_amount")), total, places=2)
+        self.assertEqual(q.project_id, p)
+        with self.assertRaises(UserError):
+            q.action_open_convert() and self.env["otm.quotation.convert.wizard"].api_convert({
+                "quotation_id": q.id, "project_name": "dup", "payment_template_id": p.payment_template_id.id})
+
+        # development blocked before advance
+        with self.assertRaises(UserError):
+            p.action_move_stage("development")
+        task = self.env["otm.project.task"].create({"name": "Build", "project_id": p.id, "user_id": self.dev.id})
+        with self.assertRaises(UserError):
+            task.action_set_status("in_progress")
+        # RPC dispatch (what the browser/BFF does)
+        with self.assertRaises(UserError):
+            call_kw(self.env["otm.project"].with_user(self.pm), "action_move_stage", [[p.id], "development"], {})
+
+        # partial advance does not unlock
+        tx = self.env["otm.payment.transaction"]
+        tx.with_user(self.acc).create({"milestone_id": ms[0].id, "amount": ms[0].expected_amount / 2})
+        self.assertEqual(ms[0].payment_status, "partial")
+        with self.assertRaises(UserError):
+            p.action_move_stage("development")
+        with self.assertRaises(ValidationError):
+            tx.create({"milestone_id": ms[0].id, "amount": ms[0].expected_amount})  # overpay
+        tx.create({"milestone_id": ms[0].id, "amount": ms[0].expected_amount / 2, "reference": "UTR1"})
+        self.assertEqual(ms[0].payment_status, "paid")
+        self.assertEqual(p.stage_code, "initiated")  # auto-advance
+        self.assertAlmostEqual(p.amount_received, total * 0.5, places=2)
+
+        # modules / tasks
+        mod = self.env["otm.project.module"].create({"name": "Lead Management", "project_id": p.id})
+        t2 = self.env["otm.project.task"].create({"name": "Dep", "project_id": p.id, "module_id": mod.id})
+        task.dependency_ids = t2
+        with self.assertRaises(UserError):
+            task.action_set_status("in_progress")  # dependency not done
+        t2.action_set_status("in_progress")
+        t2.action_set_status("done")
+        task.write({"actual_hours": 10})
+        task.action_set_status("in_progress")
+        task.action_set_status("done")
+        self.assertEqual(p.progress, 100.0)
+        self.assertEqual(mod.progress, 100.0)
+        with self.assertRaises(ValidationError):
+            t2.dependency_ids = t2
+
+        # developer can't see payments/expenses
+        with self.assertRaises(AccessError):
+            self.env["otm.project.expense"].with_user(self.dev).search([])
+
+        p.action_move_stage("development")
+        mod.action_set_status("development")
+        mod.action_set_status("testing")
+        mod.write({"testing_status": "passed"})
+        mod.action_set_status("completed")
+        mod.with_user(self.pm).action_approve()
+        self.assertEqual(mod.status, "approved")
+
+        # external expense workflow + profit
+        exp = self.env["otm.project.expense"].with_user(self.pm).create({
+            "name": "WhatsApp API", "project_id": p.id, "amount": 100.0, "tax_amount": 18.0,
+            "category_id": self.env["otm.expense.category"].search([], limit=1).id})
+        exp.action_submit()
+        with self.assertRaises(AccessError):
+            exp.with_user(self.dev).action_approve()
+        self.assertEqual(p.external_expense_total, 0.0)
+        exp.with_user(self.acc).action_approve()
+        exp.with_user(self.acc).action_mark_paid()
+        self.assertEqual(p.external_expense_total, 118.0)
+        self.assertAlmostEqual(p.estimated_profit, total - 118.0, places=2)
+        self.assertAlmostEqual(p.actual_profit, total * 0.5 - 118.0, places=2)
+        with self.assertRaises(UserError):
+            exp.write({"amount": 5})
+
+        # implementation requires 30% + 20%
+        p.action_move_stage("testing")
+        p.action_move_stage("dev_done")
+        p.action_move_stage("awaiting_second")
+        with self.assertRaises(UserError):
+            p.action_move_stage("implementation")
+        tx.create({"milestone_id": ms[1].id, "amount": ms[1].expected_amount})
+        with self.assertRaises(UserError):
+            p.action_move_stage("implementation")  # pre-implementation 20% still pending
+        # override: needs role + reason + audit
+        with self.assertRaises(AccessError):
+            p.with_user(self.dev).action_override_stage("implementation", "urgent go-live approved")
+        with self.assertRaises(UserError):
+            p.with_user(self.pm).action_override_stage("implementation", "")
+        p.with_user(self.pm).action_override_stage("implementation", "Client approved verbally")
+        self.assertEqual(p.stage_code, "implementation")
+        self.assertTrue(p.activity_log_ids.filtered(lambda a: a.kind == "override"))
+        # final testing is gated by the pre-implementation payment too
+        with self.assertRaises(UserError):
+            p.action_move_stage("final_testing")
+        tx.create({"milestone_id": ms[2].id, "amount": ms[2].expected_amount})
+        p.action_move_stage("final_testing")
+        # completion needs all tasks done
+        open_task = self.env["otm.project.task"].create({"name": "Late task", "project_id": p.id})
+        with self.assertRaises(UserError):
+            p.action_move_stage("completed")
+        open_task.action_set_status("in_progress")
+        open_task.action_set_status("done")
+        p.action_move_stage("completed")
+        self.assertEqual(p.stage_code, "completed")
+        self.assertAlmostEqual(p.amount_received, total, places=2)
+        self.assertEqual(p.amount_pending, 0.0)
+        # audit trail is immutable
+        with self.assertRaises(UserError):
+            p.activity_log_ids[0].write({"note": "x"})
+        # direct write cannot bypass gating
+        p2 = self._project(2, "9000000077")[2]
+        with self.assertRaises(UserError):
+            p2.write({"stage_id": p2._get_stage("development").id})
+
+        # dashboard + reports against real records
+        d = self.env["otm.dashboard"].get_data({})
+        self.assertGreaterEqual(d["kpis"]["completed_projects"], 1)
+        self.assertGreaterEqual(d["kpis"]["total_revenue"], total)
+        self.assertTrue(d["charts"]["monthly_leads"])
+        for code, _n in self.env["otm.report"].REPORTS:
+            r = self.env["otm.report"].run(code, {})
+            self.assertTrue(r["columns"], code)
+        x = self.env["otm.report"].export_xlsx("profitability")
+        self.assertTrue(x["data"])
+        pdf = self.env["otm.report"].export_pdf("lead")
+        self.assertTrue(pdf["data"])
+        qp = q.get_pdf_base64()
+        self.assertTrue(qp["data"])
+
+    def test_quotation_rules(self):
+        lead, q = self._accepted_quotation()
+        with self.assertRaises(UserError):
+            q.action_accept()  # draft cannot be accepted
+        q.action_submit()
+        rev = self.env["otm.quotation"].browse(q.action_revise()["res_id"])
+        self.assertEqual(q.state, "revised")
+        self.assertTrue(rev.name.endswith("-R1"))
+        with self.assertRaises(UserError):
+            q.write({"payment_terms": "x"})
+        with self.assertRaises(UserError):
+            self.env["otm.quotation"].with_user(self.sales).browse(rev.id).unlink() if False else q.unlink()
+
+    def test_api_gateway(self):
+        api = self.env["otm.api"].with_user(self.pm)
+        me = api.me()
+        self.assertTrue(me["groups"]["project_manager"])
+        r = api.api_search_read("otm.product", [], ["name", "code"], 0, 5)
+        self.assertTrue(r["records"])
+        with self.assertRaises(AccessError):
+            api.api_search_read("ir.config_parameter", [], ["key"])
+        with self.assertRaises(AccessError):
+            api.call("otm.lead", False, "unlink")
+        with self.assertRaises(AccessError):
+            api.api_write("otm.project.activity", 1, {})
+        res = call_kw(self.env["otm.api"].with_user(self.pm), "api_search_read", ["otm.lead", [], ["name"], 0, 5], {})
+        self.assertIn("total", res)

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_root" name="Otomater CRM" sequence="10" web_icon="otm_crm_project_management,static/description/icon.png"/>
+    <menuitem id="menu_otm_leads" name="Leads" parent="menu_otm_root" action="action_otm_lead" sequence="10"/>
+    <menuitem id="menu_otm_products" name="Products &amp; Services" parent="menu_otm_root" action="action_otm_product" sequence="20"/>
+    <menuitem id="menu_otm_quotations" name="Quotations" parent="menu_otm_root" action="action_otm_quotation" sequence="30"/>
+    <menuitem id="menu_otm_customers" name="Customers" parent="menu_otm_root" action="action_otm_customer" sequence="40"/>
+    <menuitem id="menu_otm_projects" name="Projects" parent="menu_otm_root" action="action_otm_project" sequence="50"/>
+    <menuitem id="menu_otm_tasks" name="Project Tasks" parent="menu_otm_root" action="action_otm_task" sequence="60"/>
+    <menuitem id="menu_otm_modules" name="Project Modules" parent="menu_otm_root" action="action_otm_module" sequence="70"/>
+    <menuitem id="menu_otm_expenses" name="Purchases &amp; Outsourcing" parent="menu_otm_root" action="action_otm_expense" sequence="80"
+              groups="group_otm_project_manager,group_otm_accountant,group_otm_viewer"/>
+    <menuitem id="menu_otm_payments" name="Payments" parent="menu_otm_root" sequence="90"
+              groups="group_otm_project_manager,group_otm_accountant,group_otm_viewer"/>
+    <menuitem id="menu_otm_milestones" name="Milestones" parent="menu_otm_payments" action="action_otm_milestone" sequence="10"/>
+    <menuitem id="menu_otm_transactions" name="Payment History" parent="menu_otm_payments" action="action_otm_transaction" sequence="20"/>
+    <menuitem id="menu_otm_config" name="Configuration" parent="menu_otm_root" sequence="100" groups="group_otm_admin,group_otm_sales_manager"/>
+    <menuitem id="menu_otm_cfg_settings" name="Settings" parent="menu_otm_config" action="action_otm_settings" sequence="1" groups="group_otm_admin"/>
+    <menuitem id="menu_otm_cfg_payment_templates" name="Payment Templates" parent="menu_otm_config" action="action_otm_payment_template" sequence="5" groups="group_otm_admin"/>
+    <menuitem id="menu_otm_cfg_lead_source" name="Lead Sources" parent="menu_otm_config" action="action_otm_cfg_lead_source" sequence="10"/>
+    <menuitem id="menu_otm_cfg_lost_reason" name="Lost Reasons" parent="menu_otm_config" action="action_otm_cfg_lost_reason" sequence="11"/>
+    <menuitem id="menu_otm_cfg_pipeline_stage" name="Sales Pipeline Stages" parent="menu_otm_config" action="action_otm_cfg_pipeline_stage" sequence="12"/>
+    <menuitem id="menu_otm_cfg_project_stage" name="Project Stages" parent="menu_otm_config" action="action_otm_cfg_project_stage" sequence="13"/>
+    <menuitem id="menu_otm_cfg_product_category" name="Product Categories" parent="menu_otm_config" action="action_otm_cfg_product_category" sequence="14"/>
+    <menuitem id="menu_otm_cfg_expense_category" name="Expense Categories" parent="menu_otm_config" action="action_otm_cfg_expense_category" sequence="15"/>
+    <menuitem id="menu_otm_cfg_module_category" name="Module Categories" parent="menu_otm_config" action="action_otm_cfg_module_category" sequence="16"/>
+    <menuitem id="menu_otm_cfg_department" name="Departments" parent="menu_otm_config" action="action_otm_cfg_department" sequence="17"/>
+    <menuitem id="menu_otm_cfg_terms_template" name="Quotation Terms" parent="menu_otm_config" action="action_otm_cfg_terms_template" sequence="18"/>
+    <menuitem id="menu_otm_cfg_wa_template" name="WhatsApp Templates" parent="menu_otm_config" action="action_otm_cfg_wa_template" sequence="19"/>
+</odoo>

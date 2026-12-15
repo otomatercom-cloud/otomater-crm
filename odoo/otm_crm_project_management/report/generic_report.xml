@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_otm_landscape" model="report.paperformat">
+        <field name="name">OTM Landscape</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+    </record>
+    <record id="action_report_generic" model="ir.actions.report">
+        <field name="name">OTM Generic Report</field>
+        <field name="model">otm.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">otm_crm_project_management.report_generic_document</field>
+        <field name="report_file">otm_crm_project_management.report_generic_document</field>
+        <field name="paperformat_id" ref="paperformat_otm_landscape"/>
+    </record>
+    <template id="report_generic_document">
+        <t t-call="web.html_container">
+            <div class="page" style="font-size:10px;color:#081C2D;">
+                <h3 style="color:#1F7A63;"><t t-esc="title"/></h3>
+                <p style="color:#9AA3A8;"><t t-esc="company"/> - <t t-esc="generated"/></p>
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#081C2D;color:#fff;">
+                            <t t-foreach="columns" t-as="c"><th style="padding:3px;border:1px solid #9AA3A8;"><t t-esc="c['label']"/></th></t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="rows" t-as="r">
+                            <tr>
+                                <t t-foreach="columns" t-as="c">
+                                    <td t-att-style="'padding:3px;border:1px solid #9AA3A8;' + ('text-align:right;' if c['kind'] == 'num' else '')"><t t-esc="r.get(c['key'], '')"/></td>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>

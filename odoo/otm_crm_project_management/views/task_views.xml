@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_task_list" model="ir.ui.view">
+        <field name="name">otm.project.task.list</field>
+        <field name="model">otm.project.task</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="is_late" decoration-success="status == 'done'">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="module_id"/>
+                <field name="user_id"/>
+                <field name="deadline"/>
+                <field name="status" widget="badge"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="is_late" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_otm_task_form" model="ir.ui.view">
+        <field name="name">otm.project.task.form</field>
+        <field name="model">otm.project.task</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><field name="status" widget="statusbar" options="{'clickable': '1'}"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="reference"/></h1><h2><field name="name"/></h2></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="module_id"/>
+                            <field name="user_id"/>
+                            <field name="department_id"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="deadline"/>
+                            <field name="estimated_hours"/>
+                            <field name="actual_hours"/>
+                            <field name="progress"/>
+                            <field name="weight"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="page_desc"><field name="description"/></page>
+                        <page string="Dependencies" name="page_deps"><field name="dependency_ids" widget="many2many_tags"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_otm_task_kanban" model="ir.ui.view">
+        <field name="name">otm.project.task.kanban</field>
+        <field name="model">otm.project.task</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="status" group_create="0" quick_create="0">
+                <field name="is_late"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div class="text-muted"><field name="project_id"/></div>
+                        <field name="progress" widget="progressbar"/>
+                        <footer>
+                            <field name="deadline"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_otm_task_calendar" model="ir.ui.view">
+        <field name="name">otm.project.task.calendar</field>
+        <field name="model">otm.project.task</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start_date" date_stop="deadline" color="project_id" mode="month">
+                <field name="name"/>
+                <field name="user_id"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="view_otm_task_search" model="ir.ui.view">
+        <field name="name">otm.project.task.search</field>
+        <field name="model">otm.project.task</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <field name="project_id"/>
+                <field name="user_id"/>
+                <filter name="mine" string="My Tasks" domain="[('user_id', '=', uid)]"/>
+                <filter name="late" string="Overdue" domain="[('is_late', '=', True)]"/>
+                <separator/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_user" string="Assignee" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_otm_task" model="ir.actions.act_window">
+        <field name="name">Project Tasks</field>
+        <field name="res_model">otm.project.task</field>
+        <field name="view_mode">kanban,list,form,calendar</field>
+    </record>
+</odoo>
