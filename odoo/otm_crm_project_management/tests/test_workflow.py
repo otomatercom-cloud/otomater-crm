@@ -247,6 +247,39 @@ class TestOtmWorkflow(TransactionCase):
         qp = q.get_pdf_base64()
         self.assertTrue(qp["data"])
 
+    def test_qc_bug_workflow(self):
+        lead, q, p = self._project(mobile="9000000088")
+        qc = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "t_qc", "login": "t_qc", "group_ids": [(4, self.env.ref(G + "qc").id)]})
+        p.write({"developer_ids": [(6, 0, [self.dev.id])], "manager_id": self.pm.id})
+        first = p.milestone_ids.sorted("sequence")[0]
+        self.env["otm.payment.transaction"].create({"milestone_id": first.id, "amount": first.expected_amount})
+        p.with_user(self.pm).action_override_stage("qc_check", "start QC for test")
+        self.assertEqual(p.stage_code, "qc_check")
+        Bug = self.env["otm.project.bug"]
+        bug = Bug.with_user(qc).create({"project_id": p.id, "title": "Login fails", "severity": "high"})
+        self.assertTrue(bug.reference.startswith("BUG/"))
+        self.assertEqual(bug.assigned_to, self.dev)
+        self.assertEqual(p.open_bug_count, 1)
+        with self.assertRaises(UserError):
+            p.with_user(qc).action_qc_complete()
+        with self.assertRaisesRegex(UserError, "QC is not complete"):
+            p._check_stage_gate("awaiting_second")
+        bug.with_user(self.dev).action_start()
+        bug.with_user(self.dev).action_mark_fixed("fixed the redirect")
+        with self.assertRaises(AccessError):
+            bug.with_user(self.dev).action_verify()
+        bug.with_user(qc).action_reopen("still failing on mobile")
+        self.assertEqual(bug.state, "reopened")
+        bug.with_user(self.dev).action_mark_fixed("really fixed")
+        bug.with_user(qc).action_verify("ok")
+        self.assertEqual(bug.state, "verified")
+        self.assertEqual(p.open_bug_count, 0)
+        expected = "awaiting_second" if p._blocking_milestones("implementation") else "implementation"
+        res = p.with_user(qc).action_qc_complete()
+        self.assertEqual(res, expected)
+        self.assertEqual(p.stage_code, expected)
+
     def test_quotation_rules(self):
         lead, q = self._accepted_quotation()
         with self.assertRaises(UserError):

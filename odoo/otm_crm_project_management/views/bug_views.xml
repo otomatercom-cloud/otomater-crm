@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_bug_list" model="ir.ui.view">
+        <field name="name">otm.project.bug.list</field>
+        <field name="model">otm.project.bug</field>
+        <field name="arch" type="xml"><list decoration-danger="severity == 'critical' and is_open" decoration-muted="not is_open">
+            <field name="reference"/><field name="project_id"/><field name="title"/><field name="kind"/><field name="severity"/>
+            <field name="assigned_to"/><field name="state" widget="badge"/><field name="is_open" column_invisible="1"/></list></field>
+    </record>
+    <record id="view_otm_bug_form" model="ir.ui.view">
+        <field name="name">otm.project.bug.form</field>
+        <field name="model">otm.project.bug</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><group><field name="reference"/><field name="project_id"/><field name="module_id"/><field name="title"/><field name="kind"/></group>
+            <group><field name="severity"/><field name="state"/><field name="reported_by"/><field name="assigned_to"/></group></group>
+            <field name="description" placeholder="Steps to reproduce / what is wrong"/>
+            <group><field name="fix_note"/><field name="qc_note"/></group>
+        </sheet><chatter/></form></field>
+    </record>
+    <record id="action_otm_bug" model="ir.actions.act_window">
+        <field name="name">QC Bugs &amp; Issues</field><field name="res_model">otm.project.bug</field><field name="view_mode">list,form</field>
+    </record>
+</odoo>

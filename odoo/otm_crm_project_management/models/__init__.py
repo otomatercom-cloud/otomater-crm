@@ -10,6 +10,7 @@ from . import module
 from . import expense
 from . import service
 from . import support
+from . import bug
 from . import project_portal
 from . import portal
 from . import activity

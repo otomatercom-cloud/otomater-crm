@@ -3,6 +3,7 @@ import { FileText, Paperclip, Pencil, Plus, RefreshCw, Trash2 } from "lucide-rea
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModuleBoard, TaskBoard } from "@/components/boards";
+import { BugBoard } from "@/components/bugs";
 import { DataList } from "@/components/datalist";
 import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
 import { useMe } from "@/components/shell";
@@ -12,10 +13,44 @@ import { callMethod, createRec, downloadBase64, errMsg, fmtDate, m2oName, money,
 import { expenseFields } from "@/lib/entities";
 import { METHODS, PROJECT_STAGES, toMap } from "@/lib/constants";
 
-const TABS = ["Overview", "Payments", "Tasks", "Modules", "Purchases", "Services", "Audit Trail"] as const;
+const TABS = ["Overview", "Payments", "Tasks", "QC & Bugs", "Modules", "Purchases", "Services", "Audit Trail"] as const;
 
 function Row({ k, v }: { k: string; v: any }) {
   return <div className="flex justify-between gap-3 py-1.5 text-sm border-t first:border-0 border-cool-light"><span className="text-navy/60">{k}</span><span className="font-medium text-right">{v ?? "-"}</span></div>;
+}
+
+const STEPS: [string, string][] = [["development", "Development"], ["dev_done", "Dev Done"], ["qc_check", "QC Check"], ["implementation", "Deployment"], ["completed", "Completed"]];
+const ORDER = ["awaiting_advance", "initiated", "requirement", "development", "testing", "dev_done", "qc_check", "awaiting_second", "implementation", "final_testing", "completed"];
+
+function WorkflowCard({ p, canMove, isQc, isDev, run, onQc }: { p: any; canMove: boolean; isQc: boolean; isDev: boolean; run: (fn: () => Promise<any>, ok?: string) => void; onQc: () => void }) {
+  const code = p.stage_code as string;
+  if (["on_hold", "cancelled"].includes(code)) return null;
+  const idx = ORDER.indexOf(code);
+  const stepIdx = (c: string) => ORDER.indexOf(c);
+  const cur = (c: string) => (c === "development" ? ["development", "testing"].includes(code) : c === "implementation" ? ["awaiting_second", "implementation", "final_testing"].includes(code) : code === c);
+  const done = (c: string) => stepIdx(c) < idx && !cur(c);
+  const move = (to: string, ok: string) => run(() => callMethod("otm.project", p.id, "action_move_stage", [to]), ok);
+  let action: React.ReactNode = null;
+  if (idx >= 3 && idx <= 4 && (isDev || canMove)) action = <Button onClick={() => move("dev_done", "Development marked as done.")}>Development Done</Button>;
+  else if (code === "dev_done" && (isDev || canMove)) action = <Button onClick={() => move("qc_check", "Sent to QC check.")}>Send to QC Check</Button>;
+  else if (code === "qc_check") action = (<>
+    <Button disabled={!isQc || p.open_bug_count > 0} onClick={() => run(() => callMethod("otm.project", p.id, "action_qc_complete", []), "QC completed.")}>QC Complete - Go to Deployment</Button>
+    <Button variant="outline" onClick={onQc}>{p.open_bug_count > 0 ? `${p.open_bug_count} open bug(s)` : "Bugs & Issues"}</Button></>);
+  else if (code === "awaiting_second") action = <span className="text-sm text-amber-700">QC done. Waiting for the second payment before deployment.</span>;
+  else if (["implementation", "final_testing"].includes(code) && (isDev || canMove)) action = <Button onClick={() => move("completed", "Deployment completed. Project completed.")}>Deployment Complete - Finish Project</Button>;
+  return (
+    <Card className="p-3 space-y-3">
+      <div className="flex items-center gap-1 overflow-x-auto">
+        {STEPS.map(([c, l], i) => (
+          <div key={c} className="flex items-center gap-1 shrink-0">
+            <span className={`rounded-full px-3 py-1 text-xs border ${cur(c) || (c === "completed" && code === "completed") ? "bg-emerald text-white border-emerald" : done(c) || code === "completed" ? "bg-emerald-soft text-emerald border-emerald/40" : "bg-white border-cool text-navy/60"}`}>{done(c) || (code === "completed" && c !== "completed") ? "✓ " : ""}{l}</span>
+            {i < STEPS.length - 1 && <span className="text-cool">›</span>}
+          </div>
+        ))}
+      </div>
+      {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+    </Card>
+  );
 }
 
 export default function ProjectDetail() {
@@ -44,7 +79,7 @@ export default function ProjectDetail() {
 
   const load = useCallback(async () => {
     try {
-      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id", "service_code", "portal_enabled", "portal_has_password", "portal_last_login", "open_ticket_count"]);
+      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id", "service_code", "portal_enabled", "portal_has_password", "portal_last_login", "open_ticket_count", "open_bug_count", "bug_count"]);
       const [m, a] = await Promise.all([
         searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference", ...(me.accounting ? ["invoice_id", "invoice_state", "invoice_payment_state", "invoice_total", "invoice_residual", "invoice_due_date"] : [])], 0, 50, "sequence, id"),
         searchRead("otm.project.activity", [["project_id", "=", pid]], ["date", "user_id", "kind", "from_stage", "to_stage", "amount", "note"], 0, 100, "date desc, id desc"),
@@ -105,6 +140,8 @@ export default function ProjectDetail() {
     <div className="space-y-4">
       <PageHeader title={`${p.reference} - ${p.name}`} subtitle={`${m2oName(p.partner_id)} - Manager: ${m2oName(p.manager_id) || "-"}`} actions={<StatusBadge value={p.stage_code} label={stageLabel} />} />
       {err && <Alert>{err}</Alert>}{msg && <Alert tone="green">{msg}</Alert>}
+      <WorkflowCard p={p} canMove={!!canMove} isQc={!!(me.groups.admin || me.groups.project_manager || me.groups.qc)} isDev={!!(me.groups.admin || me.groups.project_manager || me.groups.developer)}
+        run={run} onQc={() => setTab("QC & Bugs")} />
       {canMove && (
         <Card className="p-3 flex flex-wrap items-end gap-2">
           <div className="flex-1 min-w-[200px]"><Label>Move project to stage</Label>
@@ -193,6 +230,7 @@ export default function ProjectDetail() {
         </div>
       )}
       {tab === "Tasks" && <TaskBoard projectId={pid} />}
+      {tab === "QC & Bugs" && <BugBoard projectId={pid} />}
       {tab === "Modules" && <ModuleBoard projectId={pid} />}
       {tab === "Purchases" && (
         <div className="space-y-3">

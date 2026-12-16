@@ -9,7 +9,7 @@ READ_MODELS = {
     "otm.payment.template", "otm.payment.template.line", "otm.payment.milestone", "otm.payment.transaction",
     "otm.lead.source", "otm.lost.reason", "otm.pipeline.stage", "otm.project.stage", "otm.product.category",
     "otm.expense.category", "otm.module.category", "otm.department", "otm.terms.template",
-    "otm.whatsapp.template", "otm.project.service", "otm.project.service.renewal", "otm.support.ticket", "otm.support.message", "otm.referrer", "otm.referral.commission", "otm.referral.payout", "res.partner", "res.users", "res.country", "mail.message",
+    "otm.whatsapp.template", "otm.project.service", "otm.project.service.renewal", "otm.support.ticket", "otm.support.message", "otm.project.bug", "otm.referrer", "otm.referral.commission", "otm.referral.payout", "res.partner", "res.users", "res.country", "mail.message",
 }
 WRITE_MODELS = READ_MODELS - {"otm.project.activity", "res.partner", "res.users", "res.country", "mail.message"}
 CALLS = {
@@ -17,8 +17,9 @@ CALLS = {
     "otm.quotation": {"action_submit", "action_send_email", "action_send_whatsapp", "get_pdf_base64", "action_resend",
                       "action_accept", "action_reject", "action_revise", "action_mark_viewed", "api_revise"},
     "otm.quotation.convert.wizard": {"api_convert"},
-    "otm.project": {"action_move_stage", "action_override_stage", "action_set_payment_plan", "action_reset_portal_password", "action_set_portal_enabled"},
+    "otm.project": {"action_move_stage", "action_override_stage", "action_set_payment_plan", "action_reset_portal_password", "action_set_portal_enabled", "action_qc_complete"},
     "otm.support.ticket": {"action_reply", "action_set_state"},
+    "otm.project.bug": {"action_start", "action_mark_fixed", "action_verify", "action_reopen", "action_wontfix"},
     "otm.project.task": {"action_set_status"},
     "otm.project.module": {"action_set_status", "action_approve"},
     "otm.project.expense": {"action_submit", "action_approve", "action_reject", "action_mark_paid"},
@@ -47,7 +48,7 @@ class OtmApi(models.AbstractModel):
     def me(self):
         u = self.env.user
         groups = {g: u.has_group("otm_crm_project_management.group_otm_%s" % g)
-                  for g in ("admin", "sales_manager", "sales_exec", "project_manager", "developer", "accountant", "viewer")}
+                  for g in ("admin", "sales_manager", "sales_exec", "project_manager", "developer", "qc", "accountant", "viewer")}
         return {"id": u.id, "name": u.name, "login": u.login, "company": u.company_id.name,
                 "currency": u.company_id.currency_id.symbol, "groups": groups,
                 "companies": [{"id": c.id, "name": c.name} for c in u.company_ids],

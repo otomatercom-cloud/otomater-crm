@@ -1,5 +1,5 @@
 "use client";
-import { BarChart3, Boxes, CheckSquare, CreditCard, HandCoins, LifeBuoy, Server, FileText, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShoppingCart, Target, Users, X, Package } from "lucide-react";
+import { Bug, BarChart3, Boxes, CheckSquare, CreditCard, HandCoins, LifeBuoy, Server, FileText, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShoppingCart, Target, Users, X, Package } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/projects", label: "Projects", icon: FolderKanban, short: "Projects" },
   { href: "/tasks", label: "Project Tasks", icon: CheckSquare, short: "Tasks" },
+  { href: "/bugs", label: "QC Bugs", icon: Bug },
   { href: "/modules", label: "Project Modules", icon: Boxes },
   { href: "/purchases", label: "Purchases & Outsourcing", icon: ShoppingCart, roles: ["admin", "project_manager", "accountant", "viewer"] },
   { href: "/payments", label: "Payments", icon: CreditCard, roles: ["admin", "project_manager", "accountant", "viewer", "sales_manager"] },

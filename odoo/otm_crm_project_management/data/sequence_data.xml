@@ -35,4 +35,11 @@
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_otm_project_bug" model="ir.sequence">
+        <field name="name">OTM Project Bug</field>
+        <field name="code">otm.project.bug</field>
+        <field name="prefix">BUG/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

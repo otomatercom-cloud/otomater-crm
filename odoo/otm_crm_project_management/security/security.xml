@@ -25,10 +25,15 @@
         <field name="privilege_id" ref="privilege_otm_crm_pm"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
+    <record id="group_otm_qc" model="res.groups">
+        <field name="name">QC Tester</field>
+        <field name="privilege_id" ref="privilege_otm_crm_pm"/>
+        <field name="implied_ids" eval="[(4, ref('group_otm_developer'))]"/>
+    </record>
     <record id="group_otm_project_manager" model="res.groups">
         <field name="name">Project Manager</field>
         <field name="privilege_id" ref="privilege_otm_crm_pm"/>
-        <field name="implied_ids" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_otm_developer')), (4, ref('group_otm_qc'))]"/>
     </record>
     <record id="group_otm_accountant" model="res.groups">
         <field name="name">Accountant</field>
@@ -103,7 +108,7 @@
     <record id="rule_otm_project_all" model="ir.rule">
         <field name="name">OTM Project: managers see all</field>
         <field name="model_id" ref="model_otm_project"/>
-        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager'))]"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager')), (4, ref('group_otm_qc'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_otm_task_dev" model="ir.rule">
@@ -115,7 +120,19 @@
     <record id="rule_otm_task_all" model="ir.rule">
         <field name="name">OTM Task: managers see all</field>
         <field name="model_id" ref="model_otm_project_task"/>
-        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer'))]"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer')), (4, ref('group_otm_qc'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_otm_bug_dev" model="ir.rule">
+        <field name="name">OTM Bug: developer/QC own projects</field>
+        <field name="model_id" ref="model_otm_project_bug"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', '|', '|', ('assigned_to', '=', user.id), ('reported_by', '=', user.id), ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_bug_all" model="ir.rule">
+        <field name="name">OTM Bug: managers see all</field>
+        <field name="model_id" ref="model_otm_project_bug"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_qc'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_otm_module_dev" model="ir.rule">
@@ -127,7 +144,7 @@
     <record id="rule_otm_module_all" model="ir.rule">
         <field name="name">OTM Module: managers see all</field>
         <field name="model_id" ref="model_otm_project_module"/>
-        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer'))]"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer')), (4, ref('group_otm_qc'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_otm_activity_dev" model="ir.rule">

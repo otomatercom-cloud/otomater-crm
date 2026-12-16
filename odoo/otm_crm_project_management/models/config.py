@@ -8,8 +8,8 @@ PIPELINE_CODES = [
 PROJECT_CODES = [
     ("awaiting_advance", "Awaiting Advance Payment"), ("initiated", "Project Initiated"),
     ("requirement", "Requirement Analysis"), ("development", "Development"),
-    ("testing", "Internal Testing"), ("dev_done", "Development Completed"),
-    ("awaiting_second", "Awaiting Second Payment"), ("implementation", "Implementation"),
+    ("testing", "Internal Testing"), ("dev_done", "Development Completed"), ("qc_check", "QC Check"),
+    ("awaiting_second", "Awaiting Second Payment"), ("implementation", "Deployment"),
     ("final_testing", "Final Testing"), ("completed", "Completed"),
     ("on_hold", "On Hold"), ("cancelled", "Cancelled"),
 ]

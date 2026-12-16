@@ -44,6 +44,9 @@ class OtmProject(models.Model):
                                      currency_field="currency_id")
     progress = fields.Float(string="Completion %", compute="_compute_progress", store=True)
     task_count = fields.Integer(compute="_compute_counts")
+    bug_ids = fields.One2many("otm.project.bug", "project_id")
+    bug_count = fields.Integer(compute="_compute_bugs")
+    open_bug_count = fields.Integer(compute="_compute_bugs")
     module_count = fields.Integer(compute="_compute_counts")
 
     external_expense_total = fields.Monetary(compute="_compute_profit", store=True, currency_field="currency_id",
@@ -129,6 +132,12 @@ class OtmProject(models.Model):
         return projects
 
     # ------------------------------------------------------------- gating
+    @api.depends("bug_ids.state")
+    def _compute_bugs(self):
+        for p in self:
+            p.bug_count = len(p.bug_ids)
+            p.open_bug_count = len(p.bug_ids.filtered("is_open"))
+
     def _stage_index(self, code):
         return PROJECT_FLOW.index(code) if code in PROJECT_FLOW else -1
 
@@ -148,6 +157,11 @@ class OtmProject(models.Model):
             raise UserError(_("Payment required before '%(stage)s': %(ms)s must be fully paid.",
                               stage=dict(PROJECT_CODES).get(target_code),
                               ms=", ".join("%s (pending %s)" % (m.name, m.pending_amount) for m in blocking)))
+        if self._stage_index(target_code) > self._stage_index("qc_check"):
+            open_bugs = self.bug_ids.filtered("is_open")
+            if open_bugs:
+                raise UserError(_("QC is not complete: %(n)s open bug(s) must be fixed and verified first (%(l)s).",
+                                  n=len(open_bugs), l=", ".join(open_bugs[:5].mapped("reference"))))
         if target_code == "completed":
             open_tasks = self.task_ids.filtered(lambda t: t.status != "done")
             open_mods = self.module_ids.filtered(lambda m: m.status not in ("completed", "approved"))
@@ -188,6 +202,22 @@ class OtmProject(models.Model):
             raise UserError(_("A started project cannot go back to Awaiting Advance Payment."))
         self.write({"stage_id": stage.id})
         return True
+
+    def action_qc_complete(self):
+        """QC finished: move to Deployment (or wait for the second payment first)."""
+        self.ensure_one()
+        if self.stage_code != "qc_check":
+            raise UserError(_("The project is not in QC Check."))
+        if not (self.env.user.has_group("otm_crm_project_management.group_otm_qc")
+                or self.env.user.has_group("otm_crm_project_management.group_otm_project_manager")):
+            raise AccessError(_("Only QC / Project Manager can complete QC."))
+        open_bugs = self.bug_ids.filtered("is_open")
+        if open_bugs:
+            raise UserError(_("%s open bug(s) must be fixed and verified before QC can be completed.", len(open_bugs)))
+        target = "awaiting_second" if self._blocking_milestones("implementation") else "implementation"
+        self.sudo().action_move_stage(target)
+        self.sudo().message_post(body=_("QC completed by %s.", self.env.user.name))
+        return target
 
     def action_override_stage(self, code, reason):
         self.ensure_one()
