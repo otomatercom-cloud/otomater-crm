@@ -11,6 +11,7 @@ from . import expense
 from . import service
 from . import support
 from . import bug
+from . import service_request
 from . import project_portal
 from . import portal
 from . import activity

@@ -44,6 +44,8 @@ class OtmProject(models.Model):
                                      currency_field="currency_id")
     progress = fields.Float(string="Completion %", compute="_compute_progress", store=True)
     task_count = fields.Integer(compute="_compute_counts")
+    request_ids = fields.One2many("otm.service.request", "project_id")
+    service_due = fields.Monetary(compute="_compute_service_due", currency_field="currency_id", string="Service charges to collect")
     bug_ids = fields.One2many("otm.project.bug", "project_id")
     bug_count = fields.Integer(compute="_compute_bugs")
     open_bug_count = fields.Integer(compute="_compute_bugs")
@@ -132,6 +134,11 @@ class OtmProject(models.Model):
         return projects
 
     # ------------------------------------------------------------- gating
+    @api.depends("request_ids.customer_balance", "request_ids.state")
+    def _compute_service_due(self):
+        for p in self:
+            p.service_due = sum(p.request_ids.mapped("customer_balance"))
+
     @api.depends("bug_ids.state")
     def _compute_bugs(self):
         for p in self:
@@ -168,6 +175,11 @@ class OtmProject(models.Model):
             unpaid = self.milestone_ids.filtered(lambda m: m.payment_status != "paid")
             if not self.milestone_ids:
                 raise UserError(_("Completion needs payment milestones to be configured."))
+            open_req = self.request_ids.filtered("is_open")
+            if open_req:
+                raise UserError(_("%s deployment service request(s) are not finished yet.", len(open_req)))
+            if self.service_due > 0.001:
+                raise UserError(_("Service charges of %s are still to be collected from the customer.", self.service_due))
             if open_tasks or open_mods or unpaid:
                 raise UserError(_("Completion conditions not met: %(t)s open task(s), %(m)s unfinished module(s), "
                                   "%(u)s unpaid milestone(s).", t=len(open_tasks), m=len(open_mods), u=len(unpaid)))

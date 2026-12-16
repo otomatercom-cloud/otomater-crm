@@ -135,6 +135,18 @@
         <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_qc'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
+    <record id="rule_otm_srq_dev" model="ir.rule">
+        <field name="name">OTM Service Request: developer own projects</field>
+        <field name="model_id" ref="model_otm_service_request"/>
+        <field name="groups" eval="[(4, ref('group_otm_developer'))]"/>
+        <field name="domain_force">['|', '|', ('requested_by', '=', user.id), ('project_id.developer_ids', 'in', user.id), ('project_id.manager_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_otm_srq_all" model="ir.rule">
+        <field name="name">OTM Service Request: managers/accounts see all</field>
+        <field name="model_id" ref="model_otm_service_request"/>
+        <field name="groups" eval="[(4, ref('group_otm_project_manager')), (4, ref('group_otm_viewer')), (4, ref('group_otm_sales_manager')), (4, ref('group_otm_accountant')), (4, ref('group_otm_qc'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
     <record id="rule_otm_module_dev" model="ir.rule">
         <field name="name">OTM Module: developer own projects</field>
         <field name="model_id" ref="model_otm_project_module"/>

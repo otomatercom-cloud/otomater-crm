@@ -6,6 +6,7 @@
     <menuitem id="menu_otm_quotations" name="Quotations" parent="menu_otm_root" action="action_otm_quotation" sequence="30"/>
     <menuitem id="menu_otm_customers" name="Customers" parent="menu_otm_root" action="action_otm_customer" sequence="40"/>
     <menuitem id="menu_otm_projects" name="Projects" parent="menu_otm_root" action="action_otm_project" sequence="50"/>
+    <menuitem id="menu_otm_srq" name="Service Requests" parent="menu_otm_root" action="action_otm_srq" sequence="66"/>
     <menuitem id="menu_otm_bugs" name="QC Bugs" parent="menu_otm_root" action="action_otm_bug" sequence="65"/>
     <menuitem id="menu_otm_tasks" name="Project Tasks" parent="menu_otm_root" action="action_otm_task" sequence="60"/>
     <menuitem id="menu_otm_modules" name="Project Modules" parent="menu_otm_root" action="action_otm_module" sequence="70"/>

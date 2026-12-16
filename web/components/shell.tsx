@@ -1,5 +1,5 @@
 "use client";
-import { Bug, BarChart3, Boxes, CheckSquare, CreditCard, HandCoins, LifeBuoy, Server, FileText, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShoppingCart, Target, Users, X, Package } from "lucide-react";
+import { Bug, ServerCog, BarChart3, Boxes, CheckSquare, CreditCard, HandCoins, LifeBuoy, Server, FileText, FolderKanban, LayoutDashboard, LogOut, Menu, Settings, ShoppingCart, Target, Users, X, Package } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
@@ -23,6 +23,7 @@ const NAV = [
   { href: "/purchases", label: "Purchases & Outsourcing", icon: ShoppingCart, roles: ["admin", "project_manager", "accountant", "viewer"] },
   { href: "/payments", label: "Payments", icon: CreditCard, roles: ["admin", "project_manager", "accountant", "viewer", "sales_manager"] },
   { href: "/support", label: "Support Tickets", icon: LifeBuoy, roles: ["admin", "sales_manager", "project_manager", "accountant", "viewer"] },
+  { href: "/service-requests", label: "Service Requests", icon: ServerCog },
   { href: "/services", label: "Services & Renewals", icon: Server, roles: ["admin", "sales_manager", "project_manager", "accountant", "viewer"] },
   { href: "/referrers", label: "Referrals & Commission", icon: HandCoins, roles: ["admin", "sales_manager", "project_manager", "accountant", "viewer"] },
   { href: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "sales_manager", "project_manager", "accountant", "viewer"] },

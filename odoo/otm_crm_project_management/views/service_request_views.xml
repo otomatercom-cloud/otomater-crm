@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_srq_list" model="ir.ui.view">
+        <field name="name">otm.service.request.list</field>
+        <field name="model">otm.service.request</field>
+        <field name="arch" type="xml"><list>
+            <field name="reference"/><field name="project_id"/><field name="name"/><field name="service_type"/>
+            <field name="estimated_cost"/><field name="actual_cost"/><field name="customer_charge"/><field name="customer_status"/>
+            <field name="state" widget="badge"/></list></field>
+    </record>
+    <record id="view_otm_srq_form" model="ir.ui.view">
+        <field name="name">otm.service.request.form</field>
+        <field name="model">otm.service.request</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><group><field name="reference"/><field name="project_id"/><field name="name"/><field name="service_type"/><field name="estimated_cost"/></group>
+            <group><field name="state"/><field name="requested_by"/><field name="approved_by"/><field name="vendor_id"/><field name="actual_cost"/><field name="purchase_ref"/></group></group>
+            <field name="requirement"/>
+            <group string="Customer collection"><field name="bill_customer"/><field name="customer_charge"/><field name="customer_paid"/><field name="customer_balance"/><field name="customer_status"/></group>
+            <field name="collection_ids" readonly="1"><list><field name="date"/><field name="amount"/><field name="method"/><field name="reference"/></list></field>
+        </sheet><chatter/></form></field>
+    </record>
+    <record id="action_otm_srq" model="ir.actions.act_window">
+        <field name="name">Deployment Service Requests</field><field name="res_model">otm.service.request</field><field name="view_mode">list,form</field>
+    </record>
+</odoo>

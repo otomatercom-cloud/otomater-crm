@@ -147,6 +147,16 @@ class OtmDashboard(models.AbstractModel):
             n_exp = safe(lambda: env["otm.project.expense"].search_count([("approval_status", "=", "pending")]), 0)
             if n_exp:
                 notes.append({"level": "amber", "text": "%d purchase(s) waiting for approval" % n_exp, "link": "/purchases"})
+        SR = env["otm.service.request"]
+        for state, who, txt in (("pending", "admin", "service request(s) waiting for management approval"),
+                                ("approved", "accountant", "service request(s) waiting for accounts to purchase"),
+                                ("purchased", "developer", "purchased service(s) waiting for the deployment team")):
+            G_ = "otm_crm_project_management.group_otm_"
+            if not (user.has_group(G_ + who) or (who == "accountant" and user.has_group(G_ + "admin"))):
+                continue
+            n = safe(lambda: SR.search_count([("state", "=", state)]), 0)
+            if n:
+                notes.append({"level": "amber", "text": "%d %s" % (n, txt), "link": "/service-requests"})
         n_tk = safe(lambda: env["otm.support.ticket"].search_count([("needs_reply", "=", True)]), 0)
         if n_tk:
             notes.append({"level": "amber", "text": "%d support ticket(s) waiting for your reply" % n_tk, "link": "/support"})

@@ -280,6 +280,48 @@ class TestOtmWorkflow(TransactionCase):
         self.assertEqual(res, expected)
         self.assertEqual(p.stage_code, expected)
 
+    def test_deployment_service_request_flow(self):
+        lead, q, p = self._project(mobile="9000000099")
+        p.write({"developer_ids": [(6, 0, [self.dev.id])], "manager_id": self.pm.id})
+        admin = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "t_admin", "login": "t_admin", "group_ids": [(4, self.env.ref(G + "admin").id)]})
+        Req = self.env["otm.service.request"]
+        r = Req.with_user(self.dev).create({"project_id": p.id, "name": "Production VPS", "service_type": "vps",
+                                            "estimated_cost": 6000.0})
+        self.assertTrue(r.reference.startswith("SRQ/"))
+        self.assertEqual(r.customer_charge, 6000.0)
+        with self.assertRaises(AccessError):
+            r.with_user(self.dev).action_approve()
+        r.with_user(self.dev).action_submit()
+        self.assertEqual(r.state, "pending")
+        with self.assertRaises(AccessError):
+            r.with_user(self.pm).action_approve()  # only management (admin) approves
+        with self.assertRaises(UserError):
+            r.with_user(admin).action_reject("")
+        r.with_user(admin).action_approve()
+        self.assertEqual(r.state, "approved")
+        with self.assertRaises(AccessError):
+            r.with_user(self.dev).action_purchase(6200.0)
+        r.with_user(self.acc).action_purchase(6200.0, "INV-77")
+        self.assertEqual(r.state, "purchased")
+        self.assertTrue(r.expense_id.payment_status == "paid" and r.expense_id.total_amount == 6200.0)
+        with self.assertRaises(UserError):
+            r.with_user(self.dev).action_handover("root login given", False)  # expiry needed
+        r.with_user(self.dev).action_handover("4vCPU/8GB Ubuntu", "2027-12-16", "yearly", 6200.0)
+        self.assertEqual(r.state, "delivered")
+        self.assertEqual(r.service_id.project_id, p)
+        # customer money still to collect
+        self.assertEqual(p.service_due, 6000.0)
+        with self.assertRaises(AccessError):
+            r.with_user(self.dev).action_add_collection(1000.0)
+        with self.assertRaises(UserError):
+            r.with_user(self.acc).action_add_collection(7000.0)
+        r.with_user(self.acc).action_add_collection(2000.0, method="upi", reference="U1")
+        self.assertEqual(r.customer_status, "partial")
+        r.with_user(self.acc).action_add_collection(4000.0)
+        self.assertEqual(r.customer_status, "paid")
+        self.assertEqual(p.service_due, 0.0)
+
     def test_quotation_rules(self):
         lead, q = self._accepted_quotation()
         with self.assertRaises(UserError):

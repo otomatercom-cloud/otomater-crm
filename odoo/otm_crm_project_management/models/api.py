@@ -9,9 +9,9 @@ READ_MODELS = {
     "otm.payment.template", "otm.payment.template.line", "otm.payment.milestone", "otm.payment.transaction",
     "otm.lead.source", "otm.lost.reason", "otm.pipeline.stage", "otm.project.stage", "otm.product.category",
     "otm.expense.category", "otm.module.category", "otm.department", "otm.terms.template",
-    "otm.whatsapp.template", "otm.project.service", "otm.project.service.renewal", "otm.support.ticket", "otm.support.message", "otm.project.bug", "otm.referrer", "otm.referral.commission", "otm.referral.payout", "res.partner", "res.users", "res.country", "mail.message",
+    "otm.whatsapp.template", "otm.project.service", "otm.project.service.renewal", "otm.support.ticket", "otm.support.message", "otm.project.bug", "otm.service.request", "otm.service.collection", "otm.referrer", "otm.referral.commission", "otm.referral.payout", "res.partner", "res.users", "res.country", "mail.message",
 }
-WRITE_MODELS = READ_MODELS - {"otm.project.activity", "res.partner", "res.users", "res.country", "mail.message"}
+WRITE_MODELS = READ_MODELS - {"otm.service.collection", "otm.project.activity", "res.partner", "res.users", "res.country", "mail.message"}
 CALLS = {
     "otm.lead": {"action_set_stage", "action_mark_lost", "action_set_quality", "find_duplicates", "api_new_quotation"},
     "otm.quotation": {"action_submit", "action_send_email", "action_send_whatsapp", "get_pdf_base64", "action_resend",
@@ -19,6 +19,7 @@ CALLS = {
     "otm.quotation.convert.wizard": {"api_convert"},
     "otm.project": {"action_move_stage", "action_override_stage", "action_set_payment_plan", "action_reset_portal_password", "action_set_portal_enabled", "action_qc_complete"},
     "otm.support.ticket": {"action_reply", "action_set_state"},
+    "otm.service.request": {"action_submit", "action_approve", "action_reject", "action_cancel", "action_purchase", "action_handover", "action_add_collection"},
     "otm.project.bug": {"action_start", "action_mark_fixed", "action_verify", "action_reopen", "action_wontfix"},
     "otm.project.task": {"action_set_status"},
     "otm.project.module": {"action_set_status", "action_approve"},
