@@ -3,7 +3,7 @@ import { BarChart3, Boxes, CheckSquare, CreditCard, HandCoins, LifeBuoy, Server,
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { odoo } from "@/lib/api";
+import { odoo, searchRead } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export type Me = { id: number; name: string; login: string; company: string; currency: string; groups: Record<string, boolean>; companies: { id: number; name: string }[]; accounting?: boolean };
@@ -27,6 +27,77 @@ const NAV = [
   { href: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "sales_manager", "project_manager", "accountant", "viewer"] },
   { href: "/configuration", label: "Configuration", icon: Settings, roles: ["admin", "sales_manager"] },
 ];
+
+type Alert_ = { id: number; name: string; subject: string; project: string; last: string; fresh: boolean };
+const SEEN_KEY = "otm_support_seen";
+const readSeen = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}"); } catch { return {}; } };
+const writeSeen = (m: Record<string, string>) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch { /* ignore */ } };
+
+// Pop-up for staff when a customer opens a ticket or replies (polls every 30s).
+function SupportAlerts() {
+  const router = useRouter();
+  const [items, setItems] = useState<Alert_[]>([]);
+  useEffect(() => {
+    let stop = false;
+    let first = true;
+    const beep = () => { try { const c = new (window.AudioContext || (window as any).webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.05; o.start(); o.stop(c.currentTime + 0.18); } catch { /* ignore */ } };
+    async function poll() {
+      try {
+        const r = await searchRead("otm.support.ticket", [["needs_reply", "=", true]], ["name", "subject", "project_id", "last_activity", "from_portal"], 0, 20, "last_activity desc");
+        if (stop) return;
+        const seen = readSeen();
+        const pending: Alert_[] = r.records.filter((t: any) => seen[t.id] !== t.last_activity).map((t: any) => ({
+          id: t.id, name: t.name, subject: t.subject, project: Array.isArray(t.project_id) ? t.project_id[1] : "", last: t.last_activity, fresh: true }));
+        setItems((old) => {
+          const known = new Set(old.map((o) => o.id + o.last));
+          const added = pending.filter((p) => !known.has(p.id + p.last));
+          if (added.length && !first) {
+            beep();
+            try { if ("Notification" in window && Notification.permission === "granted") new Notification("New support request", { body: `${added[0].name}: ${added[0].subject}` }); } catch { /* ignore */ }
+          }
+          return pending;
+        });
+        first = false;
+      } catch { /* no access or offline */ }
+    }
+    try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch { /* ignore */ }
+    poll();
+    const timer = setInterval(poll, 30000);
+    const vis = () => { if (document.visibilityState === "visible") poll(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { stop = true; clearInterval(timer); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+  function ack(list: Alert_[]) {
+    const seen = readSeen();
+    list.forEach((a) => { seen[a.id] = a.last; });
+    writeSeen(seen);
+    setItems((old) => old.filter((o) => !list.some((a) => a.id === o.id)));
+  }
+  if (!items.length) return null;
+  const top = items.slice(0, 3);
+  return (
+    <div className="fixed z-50 top-16 md:top-4 right-3 left-3 md:left-auto md:w-96 space-y-2">
+      {top.map((a) => (
+        <div key={a.id} className="rounded-xl bg-white shadow-xl border-l-4 border-emerald ring-1 ring-black/5 p-3">
+          <div className="flex items-start gap-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald text-white"><LifeBuoy size={16} /></span>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs text-cool">Customer support request - {a.name}</div>
+              <div className="font-medium text-sm truncate">{a.subject}</div>
+              <div className="text-xs text-navy/60 truncate">{a.project}</div>
+            </div>
+            <button aria-label="Dismiss" onClick={() => ack([a])} className="p-1 text-cool"><X size={16} /></button>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button onClick={() => { ack([a]); router.push("/support"); }} className="rounded-lg bg-emerald px-3 py-1.5 text-xs font-medium text-white">Open tickets</button>
+            <button onClick={() => ack([a])} className="rounded-lg border border-cool px-3 py-1.5 text-xs">Dismiss</button>
+          </div>
+        </div>
+      ))}
+      {items.length > 3 && <button onClick={() => ack(items)} className="w-full rounded-lg bg-navy text-white text-xs py-2">+{items.length - 3} more - dismiss all</button>}
+    </div>
+  );
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -52,6 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <MeCtx.Provider value={me}>
       <div className="min-h-screen md:flex">
+        {(me.groups.admin || me.groups.sales_manager || me.groups.project_manager || me.groups.accountant || me.groups.viewer) && <SupportAlerts />}
         <aside className="hidden md:flex w-64 shrink-0 flex-col bg-navy text-white h-screen sticky top-0">
           <div className="px-5 py-5 flex items-center gap-2.5 text-lg font-semibold tracking-tight"><img src="/logo-light.png" alt="" className="h-8 w-8" />Otomater <span className="text-[#4cc9a4]">CRM</span></div>
           <Nav />
