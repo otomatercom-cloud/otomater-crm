@@ -21,7 +21,7 @@ export const leadFields = (): FieldDef[] => [
 ];
 export const leadCols: Col[] = [
   { key: "name", label: "Reference" }, { key: "contact_name", label: "Contact" }, { key: "company_name", label: "Company" },
-  { key: "mobile", label: "Mobile" }, { key: "quality", label: "Quality", type: "badge" },
+  { key: "mobile", label: "Mobile" }, { key: "quality", label: "Quality", type: "badge", selection: toMap(QUALITY) },
   { key: "stage_id", label: "Pipeline", type: "m2o" }, { key: "user_id", label: "Salesperson", type: "m2o", mobile: false },
   { key: "next_followup_date", label: "Follow-up", type: "date" },
 ];

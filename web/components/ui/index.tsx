@@ -53,7 +53,7 @@ const TONES: Record<string, string> = {
   navy: "bg-navy text-white",
 };
 const STATUS_TONE: Record<string, string> = {
-  hot: "red", warm: "amber", cold: "blue", lost: "gray",
+  hot: "red", warm: "amber", cold: "blue", won: "green", lost: "gray",
   paid: "green", partial: "amber", pending: "gray", overdue: "red",
   accepted: "green", approved: "green", completed: "green", done: "green", passed: "green",
   rejected: "red", expired: "red", failed: "red", blocked: "red", cancelled: "red",

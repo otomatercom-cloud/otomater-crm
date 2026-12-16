@@ -10,6 +10,7 @@ export type Col = {
   type?: "text" | "m2o" | "badge" | "money" | "date" | "progress" | "num" | "bool";
   mobile?: boolean; render?: (r: any) => ReactNode; selection?: Record<string, string>;
 };
+export const WIN_BORDER = { border: "2px solid transparent", background: "linear-gradient(#fff,#fff) padding-box, linear-gradient(135deg,#10b981,#0a2540) border-box" } as const;
 
 export function cell(c: Col, r: any, cur = "") {
   if (c.render) return c.render(r);
@@ -26,7 +27,8 @@ export function cell(c: Col, r: any, cur = "") {
   }
 }
 
-export function DataList({ model, columns, domain = [], searchFields = [], order, href, onRow, pageSize = 20, reloadKey, extraFilters, rowActions, empty, currency }: {
+export function DataList({ model, columns, domain = [], searchFields = [], order, href, onRow, pageSize = 20, reloadKey, extraFilters, rowActions, empty, currency, highlight }: {
+  highlight?: (r: any) => boolean;
   model: string; columns: Col[]; domain?: any[]; searchFields?: string[]; order?: string;
   href?: (r: any) => string; onRow?: (r: any) => void; pageSize?: number; reloadKey?: any;
   extraFilters?: ReactNode; rowActions?: (r: any, reload: () => void) => ReactNode; empty?: string; currency?: string;
@@ -79,7 +81,7 @@ export function DataList({ model, columns, domain = [], searchFields = [], order
                   {data.records.map((r) => {
                     const go = () => onRow?.(r);
                     return (
-                      <tr key={r.id} onClick={onRow ? go : undefined} className="border-t border-cool-light hover:bg-soft/70 cursor-pointer">
+                      <tr key={r.id} onClick={onRow ? go : undefined} className={`border-t border-cool-light hover:bg-soft/70 cursor-pointer ${highlight?.(r) ? "bg-emerald-soft/40 shadow-[inset_4px_0_0_#10b981]" : ""}`}>
                         {columns.map((c, i) => (
                           <td key={c.key} className="px-3 py-2.5 align-middle">
                             {href && i === 0 ? <Link href={href(r)} className="font-medium text-emerald hover:underline">{cell(c, r, currency)}</Link> : cell(c, r, currency)}
@@ -108,7 +110,7 @@ export function DataList({ model, columns, domain = [], searchFields = [], order
                     {rowActions && <div onClick={(e) => e.stopPropagation()} className="pt-1">{rowActions(r, () => setTick((t) => t + 1))}</div>}
                   </div>
                 );
-                return <li key={r.id} onClick={onRow ? () => onRow(r) : undefined}>{href ? <Link href={href(r)} className="block">{body}</Link> : body}</li>;
+                return <li key={r.id} onClick={onRow ? () => onRow(r) : undefined} className={highlight?.(r) ? "m-2 rounded-xl" : ""} style={highlight?.(r) ? WIN_BORDER : undefined}>{href ? <Link href={href(r)} className="block">{body}</Link> : body}</li>;
               })}
             </ul>
           </>
