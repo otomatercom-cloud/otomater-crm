@@ -16,9 +16,17 @@ export default function PortalTicket() {
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const load = useCallback(() => { portal("ticket", { id: Number(id) }).then(setT).catch((e) => setErr(e.message)); }, [id]);
   useEffect(load, [load]);
+  // live chat: refresh every 4s while the tab is visible
+  useEffect(() => {
+    const timer = setInterval(() => { if (document.visibilityState === "visible") portal("ticket", { id: Number(id) }).then((n: any) => setT((o: any) => (o && o.messages.length === n.messages.length && o.state === n.state ? o : n))).catch(() => {}); }, 4000);
+    return () => clearInterval(timer);
+  }, [id]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [t?.messages?.length]);
   async function send() {
+    if (busy || !body.trim()) return;
     setBusy(true); setErr("");
     try { const enc = await Promise.all(files.map(fileToB64)); await portal("ticket_reply", { id: Number(id), body, files: enc }); setBody(""); setFiles([]); load(); }
     catch (e) { setErr(e instanceof Error ? e.message : "Failed"); }
@@ -49,9 +57,10 @@ export default function PortalTicket() {
           </div>
         </div>
       ))}
+      <div ref={endRef} />
       {t.state === "closed" ? <Alert tone="amber">This ticket is closed. Please raise a new request if you need more help.</Alert> : (
         <Card className="p-3 space-y-2">
-          <Textarea rows={3} placeholder="Write a reply..." value={body} onChange={(e) => setBody(e.target.value)} />
+          <Textarea rows={3} placeholder="Write a reply..." value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); }} />
           <div className="flex items-center justify-between gap-2">
             <div>
               <input ref={fileRef} type="file" multiple accept="image/*,application/pdf,.txt,.log,.zip" className="hidden" onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 4))} />

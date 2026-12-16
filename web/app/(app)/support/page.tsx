@@ -1,6 +1,6 @@
 "use client";
 import { Paperclip } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Col, DataList } from "@/components/datalist";
 import { useMe } from "@/components/shell";
 import { Alert, Badge, Button, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
@@ -21,20 +21,31 @@ function Ticket({ id, canReply, onChanged }: { id: number; canReply: boolean; on
   const [body, setBody] = useState("");
   const [state, setState] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const seenFiles = useRef<Record<number, any[]>>({});
+  const bottom = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => {
     try {
       const rec = await readRec("otm.support.ticket", id, ["name", "project_id", "subject", "category", "priority", "state", "from_portal", "needs_reply"]);
       const m = await searchRead("otm.support.message", [["ticket_id", "=", id]], ["author_type", "author_name", "body", "date", "attachment_ids"], 0, 200, "date, id");
-      const f: Record<number, any[]> = {};
-      await Promise.all(m.records.filter((x: any) => x.attachment_ids?.length).map(async (x: any) => { f[x.id] = await odoo<any[]>("attachments", { model: "otm.support.message", res_id: x.id }); }));
-      setT(rec); setMsgs(m.records); setFiles(f); setState(rec.state);
+      const f = seenFiles.current;
+      await Promise.all(m.records.filter((x: any) => x.attachment_ids?.length && !f[x.id]).map(async (x: any) => { f[x.id] = await odoo<any[]>("attachments", { model: "otm.support.message", res_id: x.id }); }));
+      setT(rec); setMsgs((old) => (old.length === m.records.length && old[old.length - 1]?.id === m.records[m.records.length - 1]?.id ? old : m.records)); setFiles({ ...f });
     } catch (e) { setErr(errMsg(e)); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // live chat: refresh every 4s while the tab is visible
+  useEffect(() => {
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 4000);
+    return () => clearInterval(timer);
+  }, [load]);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   async function send() {
-    setErr("");
-    try { await callMethod("otm.support.ticket", id, "action_reply", [body], state && state !== t.state ? { state } : {}); setBody(""); await load(); onChanged(); }
+    if (busy || !body.trim()) return;
+    setErr(""); setBusy(true);
+    try { await callMethod("otm.support.ticket", id, "action_reply", [body], state && state !== t.state ? { state } : {}); setBody(""); setState(""); await load(); onChanged(); }
     catch (e) { setErr(errMsg(e)); }
+    setBusy(false);
   }
   async function setSt(s: string) {
     setErr("");
@@ -58,13 +69,14 @@ function Ticket({ id, canReply, onChanged }: { id: number; canReply: boolean; on
             {(files[m.id] || []).map((a) => <button key={a.id} onClick={() => dl(a)} className="mr-2 mt-1 inline-flex items-center gap-1 text-xs underline"><Paperclip size={12} />{a.name}</button>)}
           </div>
         ))}
+        <div ref={bottom} />
       </div>
       {canReply && (
         <div className="space-y-2">
-          <Textarea rows={3} placeholder="Reply to customer..." value={body} onChange={(e) => setBody(e.target.value)} />
+          <Textarea rows={3} placeholder="Reply to customer..." value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); }} />
           <div className="flex flex-wrap gap-2 items-center">
-            <Select className="w-48" value={state} onChange={(e) => setState(e.target.value)}>{STATES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</Select>
-            <Button disabled={!body.trim()} onClick={send}>Send Reply</Button>
+            <Select className="w-48" value={state || t.state} onChange={(e) => setState(e.target.value)}>{STATES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</Select>
+            <Button disabled={busy || !body.trim()} onClick={send}>{busy ? "Sending..." : "Send Reply"}</Button>
             {t.state !== "closed" && <Button variant="outline" onClick={() => setSt("closed")}>Close Ticket</Button>}
           </div>
         </div>

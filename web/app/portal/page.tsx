@@ -25,6 +25,7 @@ export default function PortalHome() {
     Promise.all([portal("overview"), portal("tickets")]).then(([o, t]) => { setOv(o); setTickets(t); }).catch((e) => setErr(e.message));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => { const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000); return () => clearInterval(timer); }, [load]);
   async function logout() { await portal("logout"); router.replace("/portal/login"); }
   async function create() {
     setBusy(true); setErr("");
