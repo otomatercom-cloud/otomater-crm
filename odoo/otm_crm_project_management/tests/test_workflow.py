@@ -322,6 +322,29 @@ class TestOtmWorkflow(TransactionCase):
         self.assertEqual(r.customer_status, "paid")
         self.assertEqual(p.service_due, 0.0)
 
+    def test_qc_approve_without_bugs_and_quote_without_gst(self):
+        lead, q, p = self._project(mobile="9000000066")
+        qc = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "t_qc2", "login": "t_qc2", "group_ids": [(4, self.env.ref(G + "qc").id)]})
+        first = p.milestone_ids.sorted("sequence")[0]
+        self.env["otm.payment.transaction"].create({"milestone_id": first.id, "amount": first.expected_amount})
+        p.with_user(self.pm).action_override_stage("qc_check", "qc test")
+        self.assertEqual(p.bug_count, 0)
+        p.with_user(qc).action_qc_complete("Tested all flows, no issues")
+        self.assertEqual(p.qc_approved_by, qc)
+        self.assertEqual(p.qc_note, "Tested all flows, no issues")
+        self.assertNotEqual(p.stage_code, "qc_check")
+        # quotation without GST
+        quote = q.copy()
+        quote.line_ids.write({"tax_pct": 18.0})
+        self.assertTrue(quote.tax_total > 0)
+        quote.write({"include_gst": False})
+        self.assertEqual(quote.tax_total, 0.0)
+        self.assertEqual(quote.total, quote.subtotal)
+        self.assertFalse(any(quote.line_ids.mapped("tax_pct")))
+        quote.write({"include_gst": True})
+        self.assertTrue(quote.tax_total > 0)
+
     def test_quick_create_vendor(self):
         Api = self.env["otm.api"]
         res = Api.with_user(self.acc).api_create("res.partner", {"name": "Hetzner", "phone": "1", "is_company": True, "user_ids": []})

@@ -37,7 +37,7 @@ export default function QuotationDetail() {
 
   const load = useCallback(async () => {
     try {
-      const rec = await readRec("otm.quotation", qid, ["name", "state", "lead_id", "customer_name", "customer_company", "customer_mobile", "customer_email", "subtotal", "discount_total", "tax_total", "total", "project_id", "accepted_date", "line_ids", "communication_ids", "currency_id", "parent_id"]);
+      const rec = await readRec("otm.quotation", qid, ["name", "state", "lead_id", "customer_name", "customer_company", "customer_mobile", "customer_email", "subtotal", "discount_total", "tax_total", "total", "project_id", "accepted_date", "line_ids", "communication_ids", "currency_id", "parent_id", "include_gst"]);
       const ls = rec.line_ids.length ? (await searchRead("otm.quotation.line", [["quotation_id", "=", qid]], ["product_id", "description", "scope", "quantity", "unit_price", "discount", "tax_pct"], 0, 200, "sequence, id")).records : [];
       const cm = (await searchRead("otm.quotation.comm", [["quotation_id", "=", qid]], ["channel", "date", "note", "user_id"], 0, 50, "date desc")).records;
       setQ(rec); setLines(ls); setComm(cm);
@@ -60,7 +60,7 @@ export default function QuotationDetail() {
         const v = { product_id: m2oId(l.product_id), description: l.description || false, scope: l.scope || false, quantity: l.quantity, unit_price: l.unit_price, discount: l.discount, tax_pct: l.tax_pct };
         cmds.push(l.id ? [1, l.id, v] : [0, 0, v]);
       });
-      await writeRec("otm.quotation", qid, { ...toVals(vals, termFields), line_ids: cmds });
+      await writeRec("otm.quotation", qid, { ...toVals(vals, termFields), include_gst: q.include_gst !== false, line_ids: cmds });
     }, "Quotation saved.");
   }
   if (!q) return err ? <Alert>{err}</Alert> : <Spinner />;
@@ -68,7 +68,8 @@ export default function QuotationDetail() {
   const cur = me.currency;
   const gross = lines.reduce((a, l) => a + l.quantity * l.unit_price, 0);
   const disc = lines.reduce((a, l) => a + (l.quantity * l.unit_price * l.discount) / 100, 0);
-  const tax = lines.reduce((a, l) => a + ((l.quantity * l.unit_price * (1 - l.discount / 100)) * l.tax_pct) / 100, 0);
+  const gst = q.include_gst !== false;
+  const tax = !gst ? 0 : lines.reduce((a, l) => a + ((l.quantity * l.unit_price * (1 - l.discount / 100)) * l.tax_pct) / 100, 0);
   const setLine = (i: number, p: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...p } : l)));
   async function pickProduct(i: number, p: any) {
     setLine(i, { product_id: p });
@@ -115,8 +116,10 @@ export default function QuotationDetail() {
       </Card>
 
       <Card className="p-4">
-        <div className="flex justify-between items-center mb-3"><h3 className="font-semibold">Products & Services</h3>
-          {ed && <Button size="sm" variant="outline" onClick={() => setLines([...lines, { product_id: false, description: "", scope: "", quantity: 1, unit_price: 0, discount: 0, tax_pct: 18 }])}><Plus size={14} /> Line</Button>}</div>
+        <div className="flex justify-between items-center mb-3"><div className="flex items-center gap-3"><h3 className="font-semibold">Products & Services</h3>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-emerald" disabled={!ed} checked={gst}
+            onChange={(e) => { setQ({ ...q, include_gst: e.target.checked }); setLines((ls) => ls.map((l) => ({ ...l, tax_pct: e.target.checked ? l.tax_pct || 18 : 0 }))); }} /> Include GST</label></div>
+          {ed && <Button size="sm" variant="outline" onClick={() => setLines([...lines, { product_id: false, description: "", scope: "", quantity: 1, unit_price: 0, discount: 0, tax_pct: gst ? 18 : 0 }])}><Plus size={14} /> Line</Button>}</div>
         <div className="space-y-3">
           {lines.map((l, i) => (
             <div key={i} className="rounded-lg border border-cool-light p-3 grid grid-cols-2 md:grid-cols-6 gap-2">
@@ -126,8 +129,8 @@ export default function QuotationDetail() {
               <div><Label>Qty</Label><Input type="number" inputMode="decimal" disabled={!ed} value={l.quantity} onChange={(e) => setLine(i, { quantity: Number(e.target.value) })} /></div>
               <div><Label>Unit Price</Label><Input type="number" inputMode="decimal" disabled={!ed} value={l.unit_price} onChange={(e) => setLine(i, { unit_price: Number(e.target.value) })} /></div>
               <div><Label>Discount %</Label><Input type="number" inputMode="decimal" disabled={!ed} value={l.discount} onChange={(e) => setLine(i, { discount: Number(e.target.value) })} /></div>
-              <div><Label>Tax %</Label><Input type="number" inputMode="decimal" disabled={!ed} value={l.tax_pct} onChange={(e) => setLine(i, { tax_pct: Number(e.target.value) })} /></div>
-              <div className="col-span-2 flex items-end justify-between"><span className="font-medium tabular-nums">{money(l.quantity * l.unit_price * (1 - l.discount / 100) * (1 + l.tax_pct / 100), cur)}</span>
+              {gst && <div><Label>Tax %</Label><Input type="number" inputMode="decimal" disabled={!ed} value={l.tax_pct} onChange={(e) => setLine(i, { tax_pct: Number(e.target.value) })} /></div>}
+              <div className="col-span-2 flex items-end justify-between"><span className="font-medium tabular-nums">{money(l.quantity * l.unit_price * (1 - l.discount / 100) * (1 + (gst ? l.tax_pct : 0) / 100), cur)}</span>
                 {ed && <button aria-label="Remove line" className="p-2 text-red-600" onClick={() => setLines(lines.filter((_, k) => k !== i))}><Trash2 size={16} /></button>}</div>
             </div>
           ))}
@@ -136,7 +139,7 @@ export default function QuotationDetail() {
         <div className="mt-4 ml-auto w-full md:w-72 text-sm space-y-1">
           <div className="flex justify-between"><span>Gross</span><span>{money(gross, cur)}</span></div>
           <div className="flex justify-between"><span>Discount</span><span>- {money(disc, cur)}</span></div>
-          <div className="flex justify-between"><span>Tax</span><span>{money(tax, cur)}</span></div>
+          {gst && <div className="flex justify-between"><span>Tax (GST)</span><span>{money(tax, cur)}</span></div>}
           <div className="flex justify-between font-semibold text-base border-t border-cool-light pt-1"><span>Grand Total</span><span>{money(gross - disc + tax, cur)}</span></div>
           <p className="text-[11px] text-cool">Preview. Odoo calculates the saved totals.</p>
         </div>

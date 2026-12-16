@@ -37,7 +37,7 @@
                                 <tr style="background:#081C2D;color:#fff;">
                                     <th>#</th><th>Product / Service</th><th>Scope</th>
                                     <th style="text-align:right;">Qty</th><th style="text-align:right;">Unit Price</th>
-                                    <th style="text-align:right;">Disc %</th><th style="text-align:right;">Tax %</th>
+                                    <th style="text-align:right;">Disc %</th><th t-if="o.include_gst" style="text-align:right;">Tax %</th>
                                     <th style="text-align:right;">Total</th>
                                 </tr>
                             </thead>
@@ -50,7 +50,7 @@
                                         <td style="text-align:right;"><span t-field="l.quantity"/></td>
                                         <td style="text-align:right;"><span t-field="l.unit_price"/></td>
                                         <td style="text-align:right;"><span t-field="l.discount"/></td>
-                                        <td style="text-align:right;"><span t-field="l.tax_pct"/></td>
+                                        <td t-if="o.include_gst" style="text-align:right;"><span t-field="l.tax_pct"/></td>
                                         <td style="text-align:right;"><span t-field="l.total"/></td>
                                     </tr>
                                 </t>
@@ -59,7 +59,7 @@
                         <table style="width:40%;margin-left:60%;">
                             <tr><td>Subtotal</td><td style="text-align:right;"><span t-field="o.subtotal"/></td></tr>
                             <tr><td>Discount</td><td style="text-align:right;"><span t-field="o.discount_total"/></td></tr>
-                            <tr><td>Tax</td><td style="text-align:right;"><span t-field="o.tax_total"/></td></tr>
+                            <tr t-if="o.include_gst"><td>Tax</td><td style="text-align:right;"><span t-field="o.tax_total"/></td></tr>
                             <tr style="font-weight:bold;border-top:2px solid #1F7A63;"><td>Grand Total</td><td style="text-align:right;"><span t-field="o.total"/></td></tr>
                         </table>
                         <div t-if="o.scope_summary"><h5>Scope of Work</h5><p t-field="o.scope_summary"/></div>

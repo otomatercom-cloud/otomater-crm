@@ -3,7 +3,7 @@ import { FileText, Paperclip, Pencil, Plus, RefreshCw, Trash2 } from "lucide-rea
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModuleBoard, TaskBoard } from "@/components/boards";
-import { BugBoard } from "@/components/bugs";
+import { BugBoard, QcPanel } from "@/components/bugs";
 import { RequestBoard } from "@/components/requests";
 import { DataList } from "@/components/datalist";
 import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
@@ -82,7 +82,7 @@ export default function ProjectDetail() {
 
   const load = useCallback(async () => {
     try {
-      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id", "service_code", "portal_enabled", "portal_has_password", "portal_last_login", "open_ticket_count", "open_bug_count", "bug_count", "service_due"]);
+      const rec = await readRec("otm.project", pid, ["reference", "name", "partner_id", "lead_id", "quotation_id", "manager_id", "developer_ids", "start_date", "expected_end_date", "priority", "stage_id", "stage_code", "project_value", "amount_received", "amount_pending", "progress", "external_expense_total", "external_expense_paid", "internal_cost", "estimated_profit", "actual_profit", "payment_template_id", "service_code", "portal_enabled", "portal_has_password", "portal_last_login", "open_ticket_count", "open_bug_count", "bug_count", "service_due", "qc_approved_by", "qc_approved_date", "qc_note"]);
       const [m, a] = await Promise.all([
         searchRead("otm.payment.milestone", [["project_id", "=", pid]], ["name", "percentage", "expected_amount", "paid_amount", "pending_amount", "due_date", "payment_status", "gate_stage", "payment_date", "payment_method", "transaction_reference", ...(me.accounting ? ["invoice_id", "invoice_state", "invoice_payment_state", "invoice_total", "invoice_residual", "invoice_due_date"] : [])], 0, 50, "sequence, id"),
         searchRead("otm.project.activity", [["project_id", "=", pid]], ["date", "user_id", "kind", "from_stage", "to_stage", "amount", "note"], 0, 100, "date desc, id desc"),
@@ -234,7 +234,7 @@ export default function ProjectDetail() {
         </div>
       )}
       {tab === "Tasks" && <TaskBoard projectId={pid} />}
-      {tab === "QC & Bugs" && <BugBoard projectId={pid} />}
+      {tab === "QC & Bugs" && <div className="space-y-3"><QcPanel p={p} isQc={!!(me.groups.admin || me.groups.project_manager || me.groups.qc)} onChanged={load} /><BugBoard projectId={pid} /></div>}
       {tab === "Service Requests" && <RequestBoard projectId={pid} />}
       {tab === "Modules" && <ModuleBoard projectId={pid} />}
       {tab === "Purchases" && (

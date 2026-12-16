@@ -76,7 +76,7 @@ export function BugBoard({ projectId }: { projectId?: number }) {
         <Card className="p-3 space-y-2">
           <div className="flex items-center justify-between text-sm"><span className="font-semibold">{open === 0 ? (total ? "No open bugs - QC clear" : "No bugs reported yet") : `${open} open bug${open === 1 ? "" : "s"} to fix`}</span><span className="text-navy/60">{verified} of {total} verified</span></div>
           <div className="flex flex-wrap gap-2">
-            {[["open", `Open ${open}`], ["", `All ${total}`], ...STATE.map(([k, l]) => [k, `${l} ${(bugs || []).filter((b) => b.state === k).length}`])].map(([k, l]) => (
+            {[["open", `Open ${open}`], ["", `All ${total}`], ...STATE.filter(([k]) => k !== "open").map(([k, l]) => [k, `${l} ${(bugs || []).filter((b) => b.state === k).length}`])].map(([k, l]) => (
               <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 text-xs border ${filter === k ? "bg-emerald text-white border-emerald" : "border-cool bg-white"}`}>{l}</button>
             ))}
           </div>
@@ -134,5 +134,33 @@ function BugDetail({ id }: { id: number }) {
       {b.fix_note && <div className="rounded-lg bg-soft p-2 text-sm"><div className="text-[11px] text-navy/60">Developer note</div>{b.fix_note}</div>}
       {b.qc_note && <div className="rounded-lg bg-emerald-soft/60 p-2 text-sm"><div className="text-[11px] text-navy/60">QC note</div>{b.qc_note}</div>}
     </div>
+  );
+}
+
+export function QcPanel({ p, isQc, onChanged }: { p: any; isQc: boolean; onChanged: () => void }) {
+  const [note, setNote] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function run(fn: () => Promise<any>) { if (busy) return; setBusy(true); setErr(""); try { await fn(); setAsk(false); setNote(""); onChanged(); } catch (e) { setErr(errMsg(e)); } setBusy(false); }
+  const code = p.stage_code;
+  return (
+    <Card className="p-3 space-y-2">
+      {err && <Alert>{err}</Alert>}
+      {p.qc_approved_by && <div className="text-sm"><Badge tone="green">QC Approved</Badge> by {m2oName(p.qc_approved_by)} on {fmtDate(p.qc_approved_date)}{p.qc_note ? ` - ${p.qc_note}` : ""}</div>}
+      {code === "qc_check" && isQc && (p.open_bug_count > 0
+        ? <div className="text-sm text-amber-700">{p.open_bug_count} open bug(s) must be fixed and verified before QC can be approved.</div>
+        : <div className="space-y-1"><div className="text-sm">{p.bug_count > 0 ? "All bugs are verified." : "No bugs found."} QC can be approved now.</div>
+            <Button disabled={busy} onClick={() => setAsk(true)}>QC Approved - Move to Deployment</Button></div>)}
+      {code === "dev_done" && isQc && <div className="space-y-1"><div className="text-sm">Development is done. Start QC testing.</div><Button disabled={busy} onClick={() => run(() => callMethod("otm.project", p.id, "action_move_stage", ["qc_check"]))}>Start QC Check</Button></div>}
+      {!["qc_check", "dev_done"].includes(code) && !p.qc_approved_by && <div className="text-sm text-navy/60">QC starts after the project reaches Dev Done / QC Check (now: {m2oName(p.stage_id) || code}).</div>}
+      <Modal open={ask} onClose={() => setAsk(false)} title="QC Approval">
+        <div className="space-y-3">
+          <div><Label>QC note (optional) - what was tested</Label><Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setAsk(false)}>Cancel</Button>
+            <Button disabled={busy} onClick={() => run(() => callMethod("otm.project", p.id, "action_qc_complete", [note]))}>Approve QC</Button></div>
+        </div>
+      </Modal>
+    </Card>
   );
 }

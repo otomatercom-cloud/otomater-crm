@@ -47,6 +47,9 @@ class OtmProject(models.Model):
     request_ids = fields.One2many("otm.service.request", "project_id")
     service_due = fields.Monetary(compute="_compute_service_due", currency_field="currency_id", string="Service charges to collect")
     bug_ids = fields.One2many("otm.project.bug", "project_id")
+    qc_approved_by = fields.Many2one("res.users", readonly=True, copy=False)
+    qc_approved_date = fields.Datetime(readonly=True, copy=False)
+    qc_note = fields.Text(copy=False)
     bug_count = fields.Integer(compute="_compute_bugs")
     open_bug_count = fields.Integer(compute="_compute_bugs")
     module_count = fields.Integer(compute="_compute_counts")
@@ -215,7 +218,7 @@ class OtmProject(models.Model):
         self.write({"stage_id": stage.id})
         return True
 
-    def action_qc_complete(self):
+    def action_qc_complete(self, note=""):
         """QC finished: move to Deployment (or wait for the second payment first)."""
         self.ensure_one()
         if self.stage_code != "qc_check":
@@ -226,6 +229,8 @@ class OtmProject(models.Model):
         open_bugs = self.bug_ids.filtered("is_open")
         if open_bugs:
             raise UserError(_("%s open bug(s) must be fixed and verified before QC can be completed.", len(open_bugs)))
+        self.sudo().write({"qc_approved_by": self.env.uid, "qc_approved_date": fields.Datetime.now(),
+                           "qc_note": (note or "").strip() or ("No bugs found" if not self.bug_ids else False)})
         target = "awaiting_second" if self._blocking_milestones("implementation") else "implementation"
         self.sudo().action_move_stage(target)
         self.sudo().message_post(body=_("QC completed by %s.", self.env.user.name))

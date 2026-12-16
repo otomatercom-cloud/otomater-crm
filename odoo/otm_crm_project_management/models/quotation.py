@@ -49,6 +49,8 @@ class OtmQuotation(models.Model):
     communication_ids = fields.One2many("otm.quotation.comm", "quotation_id", string="Communication History")
     project_id = fields.Many2one("otm.project", copy=False, readonly=True)
     scope_summary = fields.Text(string="Scope of Work (overall)")
+    include_gst = fields.Boolean(string="Include GST", default=True, tracking=True,
+                                 help="Untick to issue the quotation without GST/tax.")
 
     @api.model
     def _default_terms(self):
@@ -87,13 +89,20 @@ class OtmQuotation(models.Model):
         return self.create({"lead_id": lead.id, "user_id": lead.user_id.id or self.env.uid, "line_ids": lines})
 
     def write(self, vals):
-        locked = {"line_ids", "validity_date", "payment_terms", "terms", "scope_summary"}
+        locked = {"line_ids", "validity_date", "payment_terms", "terms", "scope_summary", "include_gst"}
         if locked & set(vals) and not self.env.context.get("otm_force"):
             for q in self:
                 if q.state in ("accepted", "revised", "rejected", "expired"):
                     raise UserError(_("Quotation %s is %s and can no longer be edited. Create a revision instead.",
                                       q.name, q.state))
-        return super().write(vals)
+        res = super().write(vals)
+        if "include_gst" in vals:
+            for q in self:
+                if not q.include_gst:
+                    q.line_ids.with_context(otm_force=True).write({"tax_pct": 0.0})
+                else:
+                    q.line_ids.filtered(lambda l: not l.tax_pct).with_context(otm_force=True).write({"tax_pct": 18.0})
+        return res
 
     def unlink(self):
         for q in self:
@@ -271,13 +280,13 @@ class OtmQuotationLine(models.Model):
     tax_amount = fields.Monetary(compute="_compute_amounts", store=True, currency_field="currency_id")
     total = fields.Monetary(string="Line Total", compute="_compute_amounts", store=True, currency_field="currency_id")
 
-    @api.depends("quantity", "unit_price", "discount", "tax_pct")
+    @api.depends("quantity", "unit_price", "discount", "tax_pct", "quotation_id.include_gst")
     def _compute_amounts(self):
         for l in self:
             gross = l.quantity * l.unit_price
             disc = gross * (l.discount or 0.0) / 100.0
             net = gross - disc
-            tax = net * (l.tax_pct or 0.0) / 100.0
+            tax = net * (l.tax_pct or 0.0) / 100.0 if l.quotation_id.include_gst else 0.0
             l.gross, l.discount_amount, l.subtotal, l.tax_amount, l.total = gross, disc, net, tax, net + tax
 
     @api.constrains("quantity", "unit_price", "discount", "tax_pct")

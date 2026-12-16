@@ -72,7 +72,8 @@
                             <group class="oe_subtotal_footer">
                                 <field name="subtotal"/>
                                 <field name="discount_total"/>
-                                <field name="tax_total"/>
+                                <field name="include_gst"/>
+                                <field name="tax_total" invisible="not include_gst"/>
                                 <field name="total" class="oe_subtotal_footer_separator"/>
                             </group>
                         </page>
