@@ -59,7 +59,7 @@ export function RequestBoard({ projectId }: { projectId?: number }) {
   const dlgFields: Record<Dlg["kind"], FieldDef[]> = {
     reject: [{ name: "reason", label: "Reason for rejecting", type: "text", required: true, span: 2 }],
     purchase: [{ name: "actual_cost", label: "Purchase Amount", type: "float", required: true }, { name: "reference", label: "Purchase Reference / Invoice No.", type: "char" },
-      { name: "vendor_id", label: "Vendor", type: "m2o", relation: "res.partner" }, { name: "note", label: "Note", type: "text", span: 2 }],
+      { name: "vendor_id", label: "Vendor (type a name to add a new one)", type: "m2o", relation: "res.partner", quickCreate: true }, { name: "note", label: "Note", type: "text", span: 2 }],
     handover: [{ name: "expiry_date", label: "Service Expiry / Renewal Date", type: "date", required: true }, { name: "renewal_cycle", label: "Renewal Cycle", type: "select", options: CYCLES },
       { name: "renewal_amount", label: "Renewal Amount", type: "float" }, { name: "provider", label: "Provider", type: "char" },
       { name: "note", label: "Configuration / Setup note (no passwords)", type: "text", span: 2 }],

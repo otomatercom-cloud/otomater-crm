@@ -322,6 +322,15 @@ class TestOtmWorkflow(TransactionCase):
         self.assertEqual(r.customer_status, "paid")
         self.assertEqual(p.service_due, 0.0)
 
+    def test_quick_create_vendor(self):
+        Api = self.env["otm.api"]
+        res = Api.with_user(self.acc).api_create("res.partner", {"name": "Hetzner", "phone": "1", "is_company": True, "user_ids": []})
+        partner = self.env["res.partner"].browse(res["id"])
+        self.assertEqual(partner.name, "Hetzner")
+        self.assertFalse(partner.is_company)  # only name/phone/email accepted
+        with self.assertRaises(UserError):
+            Api.with_user(self.acc).api_create("res.partner", {"name": " "})
+
     def test_quotation_rules(self):
         lead, q = self._accepted_quotation()
         with self.assertRaises(UserError):

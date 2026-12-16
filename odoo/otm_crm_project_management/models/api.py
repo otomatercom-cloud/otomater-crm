@@ -74,6 +74,14 @@ class OtmApi(models.AbstractModel):
     @api.model
     def api_create(self, model, vals, context=None):
         ctx = {k: v for k, v in (context or {}).items() if k == "otm_confirm_duplicate"}
+        if model == "res.partner":  # quick-create a vendor/contact from a dropdown: name/phone/email only
+            if not any(self.env.user.has_group("otm_crm_project_management.group_otm_" + g)
+                       for g in ("admin", "accountant", "project_manager", "developer", "sales_manager")):
+                raise AccessError(_("You are not allowed to create contacts."))
+            vals = {k: v for k, v in (vals or {}).items() if k in ("name", "phone", "email")}
+            if not (vals.get("name") or "").strip():
+                raise UserError(_("Name is required."))
+            return {"id": self.env["res.partner"].sudo().create(vals).id}
         rec = self._model(model, True).with_context(**ctx).create(vals)
         return {"id": rec.id}
 
