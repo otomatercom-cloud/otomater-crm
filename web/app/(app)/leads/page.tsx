@@ -20,7 +20,7 @@ function Kanban() {
       searchRead("otm.lead", [], ["name", "contact_name", "company_name", "mobile", "quality", "stage_id"], 0, 200, "id desc"),
     ]).then(([s, l]) => { setStages(s.records); setLeads(l.records); }).catch((e) => setErr(errMsg(e)));
   }, []);
-  const tone: any = { hot: "red", warm: "amber", cold: "blue", lost: "gray" };
+  const tone: any = { hot: "red", warm: "amber", cold: "blue", won: "green", lost: "gray" };
   return (
     <div className="space-y-2">
       {err && <Alert>{err}</Alert>}

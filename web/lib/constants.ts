@@ -1,4 +1,4 @@
-export const QUALITY: [string, string][] = [["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["lost", "Lost"]];
+export const QUALITY: [string, string][] = [["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["won", "Win"], ["lost", "Lost"]];
 export const QSTATE: [string, string][] = [["draft", "Draft"], ["submitted", "Submitted"], ["sent", "Sent"], ["viewed", "Viewed"], ["accepted", "Accepted"], ["rejected", "Rejected"], ["expired", "Expired"], ["revised", "Revised"]];
 export const TASK_STATUS: [string, string][] = [["todo", "To Do"], ["in_progress", "In Progress"], ["review", "Under Review"], ["done", "Completed"], ["blocked", "Blocked"]];
 export const MODULE_STATUS: [string, string][] = [["not_started", "Not Started"], ["requirement", "Requirement Analysis"], ["development", "Development"], ["testing", "Testing"], ["completed", "Completed"], ["approved", "Approved"]];

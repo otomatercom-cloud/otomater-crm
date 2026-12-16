@@ -128,6 +128,7 @@
                 <filter name="hot" string="Hot" domain="[('quality', '=', 'hot')]"/>
                 <filter name="warm" string="Warm" domain="[('quality', '=', 'warm')]"/>
                 <filter name="cold" string="Cold" domain="[('quality', '=', 'cold')]"/>
+                <filter name="won" string="Win" domain="[('quality', '=', 'won')]"/>
                 <separator/>
                 <group>
                     <filter name="group_stage" string="Pipeline Status" context="{'group_by': 'stage_id'}"/>

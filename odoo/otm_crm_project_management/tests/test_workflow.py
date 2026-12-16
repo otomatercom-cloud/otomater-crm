@@ -66,6 +66,15 @@ class TestOtmWorkflow(TransactionCase):
         with self.assertRaises(ValidationError):
             self.Lead.create({"contact_name": "x", "mobile": "12ab"})
 
+    def test_confirmed_lead_quality_becomes_win(self):
+        lead, q = self._accepted_quotation("9000000077")
+        lead.action_set_quality("hot")
+        q.action_submit()
+        q.action_send_whatsapp()
+        q.action_accept()
+        self.assertEqual(lead.stage_code, "confirmed")
+        self.assertEqual(lead.quality, "won")
+
     def test_lost_needs_reason_and_quality_separate(self):
         lead = self._lead(mobile="9000000002")
         lead.action_set_quality("hot")

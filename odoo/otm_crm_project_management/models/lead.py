@@ -3,7 +3,7 @@ import re
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-QUALITY = [("hot", "Hot"), ("warm", "Warm"), ("cold", "Cold"), ("lost", "Lost")]
+QUALITY = [("hot", "Hot"), ("warm", "Warm"), ("cold", "Cold"), ("won", "Win"), ("lost", "Lost")]
 ACTIVITY_KINDS = [("note", "Note"), ("call", "Call"), ("meeting", "Meeting"), ("followup", "Follow-up")]
 
 
@@ -159,6 +159,7 @@ class OtmLead(models.Model):
             if new_stage.code == "lost":
                 vals.setdefault("quality", "lost")
             if new_stage.code == "confirmed":
+                vals["quality"] = "won"
                 vals.setdefault("confirmed_date", fields.Date.context_today(self))
         return super().write(vals)
 

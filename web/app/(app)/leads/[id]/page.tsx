@@ -77,7 +77,7 @@ export default function LeadDetail() {
         <div>
           <Label>Lead Quality (separate from pipeline)</Label>
           <div className="flex gap-2">
-            {QUALITY.filter(([k]) => k !== "lost").map(([k, l]) => (
+            {QUALITY.filter(([k]) => (lead.stage_code === "confirmed" ? k === "won" : k !== "lost" && k !== "won")).map(([k, l]) => (
               <Button key={k} size="sm" disabled={!canEdit} variant={lead.quality === k ? "primary" : "outline"} onClick={() => run(() => callMethod("otm.lead", lid, "action_set_quality", [k]))}>{l}</Button>
             ))}
           </div>
