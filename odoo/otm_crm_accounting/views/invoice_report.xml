@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Adds a Paid / Balance Due summary and the project payment schedule to the customer invoice PDF. -->
+    <template id="report_invoice_document_otm_summary" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='payment_term']" position="before">
+            <t t-if="o.move_type == 'out_invoice' and o.state != 'cancel'">
+                <t t-set="otm_paid" t-value="o.amount_total - o.amount_residual"/>
+                <t t-set="otm_ms" t-value="o.env['otm.payment.milestone'].sudo().search([('invoice_id', '=', o.id)], limit=1)"/>
+                <div class="clearfix"/>
+                <div style="margin-top:22px; page-break-inside:avoid;">
+                    <div style="font-size:13px; font-weight:bold; color:#081C2D; border-bottom:2px solid #1F7A63; padding-bottom:4px; margin-bottom:8px;">
+                        PAYMENT SUMMARY
+                    </div>
+                    <table style="width:100%; border-collapse:separate; border-spacing:6px 0;">
+                        <tr>
+                            <td style="width:25%; background:#F1F5F4; border-left:4px solid #081C2D; padding:8px 10px;">
+                                <div style="font-size:10px; color:#5B6B78;">INVOICE TOTAL</div>
+                                <div style="font-size:15px; font-weight:bold; color:#081C2D;" t-out="o.amount_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td style="width:25%; background:#E4F2EE; border-left:4px solid #1F7A63; padding:8px 10px;">
+                                <div style="font-size:10px; color:#5B6B78;">PAID</div>
+                                <div style="font-size:15px; font-weight:bold; color:#1F7A63;" t-out="otm_paid" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td t-attf-style="width:25%; background:#{'#FDECEC' if o.amount_residual else '#E4F2EE'}; border-left:4px solid #{'#C0392B' if o.amount_residual else '#1F7A63'}; padding:8px 10px;">
+                                <div style="font-size:10px; color:#5B6B78;">BALANCE DUE</div>
+                                <div t-attf-style="font-size:15px; font-weight:bold; color:#{'#C0392B' if o.amount_residual else '#1F7A63'};" t-out="o.amount_residual" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td style="width:25%; background:#F1F5F4; border-left:4px solid #081C2D; padding:8px 10px;">
+                                <div style="font-size:10px; color:#5B6B78;">STATUS</div>
+                                <div style="font-size:15px; font-weight:bold; color:#081C2D;">
+                                    <t t-if="o.state == 'draft'">DRAFT</t>
+                                    <t t-elif="not o.amount_residual">PAID</t>
+                                    <t t-elif="otm_paid">PARTIALLY PAID</t>
+                                    <t t-else="">UNPAID</t>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <t t-if="otm_ms">
+                    <div style="margin-top:20px; page-break-inside:avoid;">
+                        <div style="font-size:13px; font-weight:bold; color:#081C2D; border-bottom:2px solid #1F7A63; padding-bottom:4px; margin-bottom:8px;">
+                            PROJECT PAYMENT SCHEDULE - <span t-out="otm_ms.project_id.name"/>
+                        </div>
+                        <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                            <thead>
+                                <tr style="background:#081C2D; color:#FFFFFF;">
+                                    <th style="padding:6px 8px; text-align:left;">Milestone</th>
+                                    <th style="padding:6px 8px; text-align:left;">Due Date</th>
+                                    <th style="padding:6px 8px; text-align:right;">Amount</th>
+                                    <th style="padding:6px 8px; text-align:right;">Paid</th>
+                                    <th style="padding:6px 8px; text-align:right;">Balance</th>
+                                    <th style="padding:6px 8px; text-align:left;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="otm_ms.project_id.milestone_ids" t-as="m">
+                                    <tr t-attf-style="border-bottom:1px solid #D5E3DE; #{'background:#E4F2EE; font-weight:bold;' if m.id == otm_ms.id else ''}">
+                                        <td style="padding:6px 8px;"><span t-out="m.name"/> (<span t-out="'%g' % m.percentage"/>%)<t t-if="m.id == otm_ms.id"> &#9664; this invoice</t></td>
+                                        <td style="padding:6px 8px;"><span t-out="m.due_date" t-options='{"widget": "date"}'/></td>
+                                        <td style="padding:6px 8px; text-align:right;" t-out="m.expected_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                        <td style="padding:6px 8px; text-align:right; color:#1F7A63;" t-out="m.paid_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                        <td style="padding:6px 8px; text-align:right; color:#C0392B;" t-out="m.pending_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                        <td style="padding:6px 8px;"><span t-field="m.payment_status"/></td>
+                                    </tr>
+                                </t>
+                                <t t-set="all_ms" t-value="otm_ms.project_id.milestone_ids"/>
+                                <tr style="background:#081C2D; color:#FFFFFF; font-weight:bold;">
+                                    <td style="padding:6px 8px;" colspan="2">TOTAL PROJECT</td>
+                                    <td style="padding:6px 8px; text-align:right;" t-out="sum(all_ms.mapped('expected_amount'))" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                    <td style="padding:6px 8px; text-align:right;" t-out="sum(all_ms.mapped('paid_amount'))" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                    <td style="padding:6px 8px; text-align:right;" t-out="sum(all_ms.mapped('pending_amount'))" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                    <td style="padding:6px 8px;"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </xpath>
+    </template>
+</odoo>

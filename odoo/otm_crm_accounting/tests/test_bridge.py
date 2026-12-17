@@ -49,6 +49,17 @@ class TestAccountingBridge(AccountTestInvoicingCommon):
         with self.assertRaises(AccessError):
             ms[1].with_user(self.sales).action_create_invoice()
 
+    def test_invoice_pdf_shows_paid_and_balance(self):
+        ms = self.project.milestone_ids.sorted("sequence")
+        m = ms[0]
+        self._inv(m)
+        self.env["otm.payment.transaction"].with_user(self.acc).create({
+            "milestone_id": m.id, "amount": m.expected_amount / 2, "method": "bank", "reference": "UTR-HALF"})
+        html, _fmt = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", m.invoice_id.ids)
+        txt = html.decode() if isinstance(html, bytes) else html
+        for word in ("PAYMENT SUMMARY", "BALANCE DUE", "PARTIALLY PAID", "PROJECT PAYMENT SCHEDULE", "this invoice"):
+            self.assertIn(word, txt, word)
+
     def test_crm_payment_posts_to_accounting_and_reconciles(self):
         m = self.project.milestone_ids.sorted("sequence")[0]
         self._inv(m)
