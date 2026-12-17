@@ -62,7 +62,8 @@ class OtmPaymentMilestone(models.Model):
             if l.scope:
                 name += "\n" + l.scope
             lines.append((0, 0, {
-                "name": name, "quantity": l.quantity, "price_unit": l.unit_price * ratio, "discount": l.discount,
+                "name": name, "quantity": l.quantity,
+                "price_unit": l.unit_price * (1 - (l.discount or 0.0) / 100.0) * ratio, "discount": 0.0,
                 "tax_ids": [(6, 0, self._acc_tax(l.tax_pct, company).ids)]}))
         inv = Move.create({
             "move_type": "out_invoice", "partner_id": p.partner_id.id, "journal_id": journal.id,
