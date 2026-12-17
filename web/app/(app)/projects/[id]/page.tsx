@@ -231,6 +231,11 @@ export default function ProjectDetail() {
           </div>
           <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet."
             columns={[{ key: "date", label: "Date", type: "date" }, { key: "milestone_id", label: "Milestone", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
+          <h3 className="font-semibold pt-3">Service Charges (VPS, domain etc. billed to customer)</h3>
+          <RequestBoard projectId={pid} billedOnly onChanged={() => { setTick((x) => x + 1); load(); }} />
+          <h3 className="font-semibold pt-1">Service Charge Collections</h3>
+          <DataList model="otm.service.collection" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No service charge collected yet."
+            columns={[{ key: "date", label: "Date", type: "date" }, { key: "request_id", label: "Service", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
         </div>
       )}
       {tab === "Tasks" && <TaskBoard projectId={pid} />}

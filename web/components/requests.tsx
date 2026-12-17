@@ -27,7 +27,7 @@ const requestFields: FieldDef[] = [
 ];
 type Dlg = { id: number; kind: "reject" | "purchase" | "handover" | "collect"; r: any };
 
-export function RequestBoard({ projectId }: { projectId?: number }) {
+export function RequestBoard({ projectId, billedOnly, onChanged }: { projectId?: number; billedOnly?: boolean; onChanged?: () => void }) {
   const me = useMe();
   const cur = me.currency;
   const [rows, setRows] = useState<any[] | null>(null);
@@ -41,14 +41,15 @@ export function RequestBoard({ projectId }: { projectId?: number }) {
   const isDev = !!(me.groups.admin || me.groups.project_manager || me.groups.developer);
   const load = useCallback(() => {
     const d: any[] = projectId ? [["project_id", "=", projectId]] : [];
+    if (billedOnly) d.push(["bill_customer", "=", true]);
     searchRead("otm.service.request", d, ["reference", "name", "project_id", "service_type", "requirement", "estimated_cost", "state", "requested_by", "actual_cost", "purchase_ref", "vendor_id", "bill_customer", "customer_charge", "customer_paid", "customer_balance", "customer_status", "reject_reason", "handover_note", "service_id"], 0, 200, "id desc")
       .then((r) => setRows(r.records)).catch((e) => setErr(errMsg(e)));
-  }, [projectId]);
+  }, [projectId, billedOnly]);
   useEffect(() => { load(); }, [load]);
   async function call(id: number, method: string, args: any[] = []) {
     if (busy) return;
     setBusy(true); setErr("");
-    try { await callMethod("otm.service.request", id, method, args); setDlg(null); load(); } catch (e) { setErr(errMsg(e)); }
+    try { await callMethod("otm.service.request", id, method, args); setDlg(null); load(); onChanged?.(); } catch (e) { setErr(errMsg(e)); }
     setBusy(false);
   }
   function open(kind: Dlg["kind"], r: any) {
@@ -80,8 +81,8 @@ export function RequestBoard({ projectId }: { projectId?: number }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm text-navy/70">Deployment team requests a service - management approves - accounts purchase - deployment team receives.</div>
-        {isDev && <Button size="sm" onClick={() => setCreate(true)}><Plus size={14} /> Request Service</Button>}
+        <div className="text-sm text-navy/70">{billedOnly ? "Service charges billed to the customer (VPS, domain, etc.)." : "Deployment team requests a service - management approves - accounts purchase - deployment team receives."}</div>
+        {isDev && !billedOnly && <Button size="sm" onClick={() => setCreate(true)}><Plus size={14} /> Request Service</Button>}
       </div>
       {err && <Alert>{err}</Alert>}
       {!rows ? <Spinner /> : (<>
@@ -89,7 +90,7 @@ export function RequestBoard({ projectId }: { projectId?: number }) {
           <span><b>{waiting}</b> in progress</span><span><b>{rows.filter((r) => r.state === "delivered").length}</b> delivered</span>
           <span>To collect from customer: <b className={toCollect > 0 ? "text-amber-700" : ""}>{money(toCollect, cur)}</b></span>
         </Card>
-        {rows.length === 0 && <Card className="p-4 text-sm text-navy/60">No service requests yet.</Card>}
+        {rows.length === 0 && <Card className="p-4 text-sm text-navy/60">{billedOnly ? "No service charges billed to the customer." : "No service requests yet."}</Card>}
         <div className="grid gap-3 md:grid-cols-2">
           {rows.map((r) => {
             const idx = ORDER.indexOf(r.state);
