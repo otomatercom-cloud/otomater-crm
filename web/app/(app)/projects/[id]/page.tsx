@@ -106,6 +106,12 @@ export default function ProjectDetail() {
     try { const r = await callMethod("otm.payment.milestone", m.id, "get_invoice_pdf_base64"); openBase64Pdf(r.filename, r.data, win); }
     catch (e) { win?.close(); setErr(errMsg(e)); window.alert("Invoice PDF failed: " + errMsg(e)); }
   }
+  async function receiptPdf(model: string, id: number) {
+    setErr("");
+    const win = window.open("", "_blank");
+    try { const r = await callMethod(model, id, "get_receipt_pdf_base64"); openBase64Pdf(r.filename, r.data, win); }
+    catch (e) { win?.close(); setErr(errMsg(e)); window.alert("Receipt failed: " + errMsg(e)); }
+  }
   const invLabel = (m: any) => {
     if (!m.invoice_id) return null;
     const overdue = m.invoice_residual > 0 && m.invoice_due_date && m.invoice_due_date < new Date().toISOString().slice(0, 10);
@@ -231,12 +237,12 @@ export default function ProjectDetail() {
             {canPay && <Button size="sm" variant="outline" onClick={openPlan}><Pencil size={14} /> Edit Payment Plan</Button>}
             {me.accounting && canPay && <Button size="sm" variant="outline" onClick={() => run(async () => { for (const m of ms) if (m.invoice_id) await callMethod("otm.payment.milestone", m.id, "action_sync_accounting"); }, "Synced with Accounting.")}><RefreshCw size={14} /> Sync from Accounting</Button>}
           </div>
-          <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet."
+          <DataList model="otm.payment.transaction" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No payments recorded yet." rowActions={(r) => <Button size="sm" variant="outline" onClick={() => receiptPdf("otm.payment.transaction", r.id)}>Receipt</Button>}
             columns={[{ key: "date", label: "Date", type: "date" }, { key: "milestone_id", label: "Milestone", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
           <h3 className="font-semibold pt-3">Service Charges (VPS, domain etc. billed to customer)</h3>
           <RequestBoard projectId={pid} billedOnly onChanged={() => { setTick((x) => x + 1); load(); }} />
           <h3 className="font-semibold pt-1">Service Charge Collections</h3>
-          <DataList model="otm.service.collection" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No service charge collected yet."
+          <DataList model="otm.service.collection" domain={[["project_id", "=", pid]]} reloadKey={tick} currency={cur} order="date desc, id desc" empty="No service charge collected yet." rowActions={(r) => <Button size="sm" variant="outline" onClick={() => receiptPdf("otm.service.collection", r.id)}>Receipt</Button>}
             columns={[{ key: "date", label: "Date", type: "date" }, { key: "request_id", label: "Service", type: "m2o" }, { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method", type: "badge", selection: toMap(METHODS) }, { key: "reference", label: "Reference" }]} />
         </div>
       )}

@@ -567,3 +567,38 @@ class TestOtmWorkflow(TransactionCase):
         self.assertTrue(api.api_search_read("otm.support.ticket", [], ["name", "state", "needs_reply"]))
         with self.assertRaises(AccessError):
             self.env["otm.support.ticket"].with_user(self.sales).search([])
+
+    def test_payment_and_service_receipts(self):
+        lead, q, p = self._project(mobile="9000000077")
+        p.write({"developer_ids": [(6, 0, [self.dev.id])], "manager_id": self.pm.id})
+        first = p.milestone_ids.sorted("sequence")[0]
+        tx = self.env["otm.payment.transaction"].with_user(self.acc).create(
+            {"milestone_id": first.id, "amount": first.expected_amount / 2, "method": "upi", "reference": "UTR-9"})
+        res = tx.with_user(self.acc).get_receipt_pdf_base64()
+        self.assertTrue(res["data"] and res["filename"].startswith("RCT-"))
+        no = tx.receipt_no
+        self.assertTrue(no.startswith("RCT/"))
+        self.assertEqual(tx.with_user(self.acc).get_receipt_pdf_base64()["filename"], res["filename"])
+        html, _f = self.env["ir.actions.report"]._render_qweb_html(
+            "otm_crm_project_management.action_report_receipt_payment", tx.ids)
+        txt = html.decode()
+        for w in ("PAYMENT RECEIPT", no, "UTR-9", "Received so far", "Amount in words"):
+            self.assertIn(w, txt, w)
+        # service-charge receipt
+        admin = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "t_admin2", "login": "t_admin2", "group_ids": [(4, self.env.ref(G + "admin").id)]})
+        r = self.env["otm.service.request"].with_user(self.dev).create(
+            {"project_id": p.id, "name": "VPS 8GB", "service_type": "vps", "estimated_cost": 1300.0})
+        r.with_user(self.dev).action_submit()
+        r.with_user(admin).action_approve()
+        r.with_user(self.acc).action_add_collection(1300.0, False, "cash", "")
+        col = r.collection_ids
+        res2 = col.with_user(self.acc).get_receipt_pdf_base64()
+        self.assertNotEqual(col.receipt_no, no)
+        html2, _f = self.env["ir.actions.report"]._render_qweb_html(
+            "otm_crm_project_management.action_report_receipt_service", col.ids)
+        self.assertIn("Balance to collect", html2.decode())
+        self.assertTrue(res2["data"])
+        # access: a user without read rights on payments cannot print
+        with self.assertRaises(AccessError):
+            tx.with_user(self.sales).get_receipt_pdf_base64()

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
+    <record id="seq_otm_receipt" model="ir.sequence">
+        <field name="name">OTM Payment Receipt</field>
+        <field name="code">otm.payment.receipt</field>
+        <field name="prefix">RCT/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
     <record id="seq_otm_lead" model="ir.sequence">
         <field name="name">OTM Lead</field>
         <field name="code">otm.lead</field>

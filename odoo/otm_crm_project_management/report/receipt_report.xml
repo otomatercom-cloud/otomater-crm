@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_receipt_payment" model="ir.actions.report">
+        <field name="name">Payment Receipt</field>
+        <field name="model">otm.payment.transaction</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">otm_crm_project_management.report_receipt_payment_document</field>
+        <field name="report_file">otm_crm_project_management.report_receipt_payment_document</field>
+        <field name="print_report_name">'Receipt - %s' % (object.receipt_no or object.id)</field>
+    </record>
+    <record id="action_report_receipt_service" model="ir.actions.report">
+        <field name="name">Service Charge Receipt</field>
+        <field name="model">otm.service.collection</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">otm_crm_project_management.report_receipt_service_document</field>
+        <field name="report_file">otm_crm_project_management.report_receipt_service_document</field>
+        <field name="print_report_name">'Receipt - %s' % (object.receipt_no or object.id)</field>
+    </record>
+
+    <template id="receipt_body">
+        <div class="page" style="font-size:12px;color:#081C2D;">
+            <table style="width:100%;margin-bottom:14px;">
+                <tr>
+                    <td style="vertical-align:bottom;">
+                        <div style="font-size:26px;font-weight:bold;color:#1F7A63;letter-spacing:2px;">PAYMENT RECEIPT</div>
+                        <div style="color:#5B6B78;" t-out="d['kind']"/>
+                    </td>
+                    <td style="text-align:right;vertical-align:bottom;">
+                        <div>Receipt No: <strong t-out="o.receipt_no"/></div>
+                        <div>Date: <strong t-out="d['date']" t-options='{"widget": "date"}'/></div>
+                    </td>
+                </tr>
+            </table>
+            <div style="border-top:3px solid #1F7A63;margin-bottom:14px;"/>
+            <table style="width:100%;margin-bottom:16px;">
+                <tr>
+                    <td style="width:55%;vertical-align:top;">
+                        <div style="font-size:10px;color:#5B6B78;">RECEIVED WITH THANKS FROM</div>
+                        <div style="font-size:15px;font-weight:bold;" t-out="d['customer'].name"/>
+                        <div t-if="d['customer'].city or d['customer'].state_id" style="color:#5B6B78;">
+                            <span t-out="d['customer'].city"/> <span t-out="d['customer'].state_id.name"/>
+                        </div>
+                        <div t-if="d['customer'].phone" style="color:#5B6B78;" t-out="d['customer'].phone"/>
+                    </td>
+                    <td style="width:45%;vertical-align:top;">
+                        <table style="width:100%;background:#081C2D;color:#FFFFFF;">
+                            <tr><td style="padding:12px 14px;">
+                                <div style="font-size:10px;color:#9FD6C6;">AMOUNT RECEIVED</div>
+                                <div style="font-size:24px;font-weight:bold;" t-out="d['amount']" t-options='{"widget": "monetary", "display_currency": d["currency"]}'/>
+                            </td></tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+                <tr style="border-bottom:1px solid #D5E3DE;"><td style="padding:7px 8px;width:30%;color:#5B6B78;">Amount in words</td><td style="padding:7px 8px;font-weight:bold;" t-out="d['currency'].amount_to_text(d['amount'])"/></tr>
+                <tr style="border-bottom:1px solid #D5E3DE;"><td style="padding:7px 8px;color:#5B6B78;">Project</td><td style="padding:7px 8px;" t-out="d['project']"/></tr>
+                <tr style="border-bottom:1px solid #D5E3DE;"><td style="padding:7px 8px;color:#5B6B78;">Payment for</td><td style="padding:7px 8px;" t-out="d['against']"/></tr>
+                <tr style="border-bottom:1px solid #D5E3DE;"><td style="padding:7px 8px;color:#5B6B78;">Payment method</td><td style="padding:7px 8px;" t-out="d['method']"/></tr>
+                <tr t-if="d['reference']" style="border-bottom:1px solid #D5E3DE;"><td style="padding:7px 8px;color:#5B6B78;">Transaction reference</td><td style="padding:7px 8px;" t-out="d['reference']"/></tr>
+            </table>
+            <div style="font-size:11px;font-weight:bold;border-bottom:2px solid #1F7A63;padding-bottom:3px;margin-bottom:6px;">ACCOUNT SUMMARY</div>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:30px;">
+                <t t-foreach="d['rows']" t-as="row">
+                    <tr style="border-bottom:1px solid #E4EEEA;">
+                        <td style="padding:6px 8px;" t-out="row[0]"/>
+                        <td style="padding:6px 8px;text-align:right;font-weight:bold;" t-out="row[1]" t-options='{"widget": "monetary", "display_currency": d["currency"]}'/>
+                    </tr>
+                </t>
+            </table>
+            <table style="width:100%;margin-top:40px;">
+                <tr>
+                    <td style="width:50%;"><div style="border-top:1px solid #081C2D;width:200px;padding-top:3px;color:#5B6B78;">Customer signature</div></td>
+                    <td style="width:50%;text-align:right;">
+                        <div style="display:inline-block;border-top:1px solid #081C2D;width:200px;padding-top:3px;color:#5B6B78;text-align:center;">
+                            Received by <t t-out="d['user']"/><br/>Authorized signatory
+                        </div>
+                    </td>
+                </tr>
+            </table>
+            <div style="margin-top:18px;text-align:center;color:#5B6B78;font-size:10px;">This is a computer generated receipt. Thank you for your payment.</div>
+        </div>
+    </template>
+
+    <template id="report_receipt_payment_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="d" t-value="o._receipt_info()"/>
+                <t t-call="web.external_layout"><t t-call="otm_crm_project_management.receipt_body"/></t>
+            </t>
+        </t>
+    </template>
+    <template id="report_receipt_service_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="d" t-value="o._receipt_info()"/>
+                <t t-call="web.external_layout"><t t-call="otm_crm_project_management.receipt_body"/></t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -12,6 +12,7 @@ from . import service
 from . import support
 from . import bug
 from . import service_request
+from . import receipt
 from . import project_portal
 from . import portal
 from . import activity

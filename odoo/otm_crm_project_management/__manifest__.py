@@ -1,7 +1,7 @@
 {
     "name": "Otomater CRM, Quotation & Project Management",
     "summary": "Leads, quotations, payment-gated projects, tasks, modules, outsourcing and profitability",
-    "version": "19.0.1.0.4",
+    "version": "19.0.1.0.5",
     "category": "Sales",
     "author": "Otomater",
     "website": "https://otomater.com",
@@ -15,6 +15,7 @@
         "data/config_data.xml",
         "report/quotation_report.xml",
         "report/generic_report.xml",
+        "report/receipt_report.xml",
         "data/mail_template.xml",
         "data/cron_data.xml",
         "data/portal_data.xml",
