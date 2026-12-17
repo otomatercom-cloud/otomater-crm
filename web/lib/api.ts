@@ -62,3 +62,14 @@ export const m2oName = (v: any) => (Array.isArray(v) ? v[1] : "");
 export const money = (v: any, cur = "") => `${cur ? cur + " " : ""}${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
 export const fmtDate = (v: any) => (v ? String(v).slice(0, 10) : "");
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+/** Open a base64 PDF in a new tab (falls back to download if the popup is blocked). */
+export function openBase64Pdf(filename: string, data: string, win?: Window | null) {
+  const bin = atob(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  if (win && !win.closed) win.location.href = url;
+  else downloadBase64(filename, data, "application/pdf");
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

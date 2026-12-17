@@ -10,7 +10,7 @@ import { FieldDef, FieldGrid, RecordForm } from "@/components/fields";
 import { useMe } from "@/components/shell";
 import { ServiceBoard } from "@/components/services";
 import { Alert, Badge, Button, Card, Input, Label, Modal, PageHeader, Progress, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
-import { callMethod, createRec, downloadBase64, errMsg, fmtDate, m2oName, money, odoo, readRec, searchRead, uploadFile, writeRec } from "@/lib/api";
+import { callMethod, createRec, downloadBase64, openBase64Pdf, errMsg, fmtDate, m2oName, money, odoo, readRec, searchRead, uploadFile, writeRec } from "@/lib/api";
 import { expenseFields } from "@/lib/entities";
 import { METHODS, PROJECT_STAGES, toMap } from "@/lib/constants";
 
@@ -102,7 +102,9 @@ export default function ProjectDetail() {
   }
   async function invoicePdf(m: any) {
     setErr("");
-    try { const r = await callMethod("otm.payment.milestone", m.id, "get_invoice_pdf_base64"); downloadBase64(r.filename, r.data, "application/pdf"); } catch (e) { setErr(errMsg(e)); }
+    const win = window.open("", "_blank");
+    try { const r = await callMethod("otm.payment.milestone", m.id, "get_invoice_pdf_base64"); openBase64Pdf(r.filename, r.data, win); }
+    catch (e) { win?.close(); setErr(errMsg(e)); window.alert("Invoice PDF failed: " + errMsg(e)); }
   }
   const invLabel = (m: any) => {
     if (!m.invoice_id) return null;
